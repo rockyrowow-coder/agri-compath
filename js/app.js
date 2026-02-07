@@ -1,0 +1,1655 @@
+/* ==============================================
+   Agri Compath - メインアプリケーション v3
+   パーツレビュー・品種詳細対応
+   ============================================== */
+
+// ストレージキー
+const STORAGE_KEYS = {
+    POSTS: 'agri_compath_posts',
+    PESTICIDE_RECORDS: 'agri_compath_pesticide',
+    FERTILIZER_RECORDS: 'agri_compath_fertilizer',
+    EQUIPMENT: 'agri_compath_equipment',
+    CROPS: 'agri_compath_crops',
+    USERS: 'agri_compath_users',
+    FOLLOWING: 'agri_compath_following',
+    VARIETIES: 'agri_compath_varieties'
+};
+
+// サンプル画像
+const SAMPLE_IMAGES = {
+    fields: [
+        'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=600',
+        'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=600',
+        'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=600',
+        'https://images.unsplash.com/photo-1592982537447-6f2a6a0c7c18?w=600',
+        'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=600',
+        'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?w=600'
+    ],
+    products: [
+        'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=300',
+        'https://images.unsplash.com/photo-1560493676-04071c5f467b?w=300',
+        'https://images.unsplash.com/photo-1592921870789-04563d55041c?w=300'
+    ]
+};
+
+// 現在表示中の品種
+let currentVariety = null;
+
+// ==============================================
+// 初期化
+// ==============================================
+document.addEventListener('DOMContentLoaded', () => {
+    initApp();
+});
+
+function initApp() {
+    // スプラッシュ画面後にアプリ表示
+    setTimeout(() => {
+        document.getElementById('splash-screen').classList.add('hidden');
+        document.getElementById('app').classList.remove('hidden');
+    }, 2500);
+
+    loadInitialData();
+    setupNavigation();
+    setupStreamTabs();
+    setupBanner();
+    setupForms();
+    setupPostTabs();
+    setupPhotoUploads();
+    setupReviewTabs();
+    setupCSVExport();
+    setupModals();
+    setupQuickPost();
+    setupVarietyDetail();
+    setupAlphabetFilter();
+
+    renderUserGrid();
+    renderMyCrops();
+    renderMyEquipment();
+    renderVarietyGrid();
+    renderReviewList();
+}
+
+// ==============================================
+// データ初期化
+// ==============================================
+function loadInitialData() {
+    // ユーザーデータ
+    if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
+        const users = [
+            { id: 1, name: '田中農園', avatar: '👨‍🌾', location: '新潟県魚沼市', crop: '水稲/コシヒカリ', image: SAMPLE_IMAGES.fields[0] },
+            { id: 2, name: '山本ファーム', avatar: '👩‍🌾', location: '山形県庄内町', crop: '水稲/つや姫', image: SAMPLE_IMAGES.fields[1] },
+            { id: 3, name: '佐藤農場', avatar: '👨‍🌾', location: '秋田県大仙市', crop: '水稲/あきたこまち', image: SAMPLE_IMAGES.fields[2] },
+            { id: 4, name: '鈴木ファーム', avatar: '👩‍🌾', location: '北海道空知郡', crop: '水稲/ゆめぴりか', image: SAMPLE_IMAGES.fields[3] },
+            { id: 5, name: '高橋農園', avatar: '👨‍🌾', location: '宮城県大崎市', crop: 'トマト/桃太郎', image: SAMPLE_IMAGES.fields[4] },
+            { id: 6, name: '渡辺ファーム', avatar: '👩‍🌾', location: '長野県佐久市', crop: 'りんご/ふじ', image: SAMPLE_IMAGES.fields[5] },
+            { id: 7, name: '伊藤農場', avatar: '👨‍🌾', location: '茨城県つくば市', crop: 'いちご/とちおとめ', image: SAMPLE_IMAGES.fields[0] },
+            { id: 8, name: '加藤ファーム', avatar: '👩‍🌾', location: '栃木県那須塩原市', crop: '水稲/コシヒカリ', image: SAMPLE_IMAGES.fields[1] }
+        ];
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    }
+
+    // 品種データ
+    if (!localStorage.getItem(STORAGE_KEYS.VARIETIES)) {
+        const varieties = [
+            { id: 1, name: 'コシヒカリ', type: '水稲', users: 835, image: SAMPLE_IMAGES.fields[0] },
+            { id: 2, name: 'つや姫', type: '水稲', users: 530, image: SAMPLE_IMAGES.fields[1] },
+            { id: 3, name: 'あきたこまち', type: '水稲', users: 199, image: SAMPLE_IMAGES.fields[2] },
+            { id: 4, name: 'ゆめぴりか', type: '水稲', users: 16520, image: SAMPLE_IMAGES.fields[3] },
+            { id: 5, name: '桃太郎', type: 'トマト', users: 10732, image: SAMPLE_IMAGES.fields[4] },
+            { id: 6, name: 'ふじ', type: 'りんご', users: 55, image: SAMPLE_IMAGES.fields[5] },
+            { id: 7, name: 'とちおとめ', type: 'いちご', users: 1786, image: SAMPLE_IMAGES.fields[0] },
+            { id: 8, name: 'シャインマスカット', type: 'ぶどう', users: 4469, image: SAMPLE_IMAGES.fields[1] }
+        ];
+        localStorage.setItem(STORAGE_KEYS.VARIETIES, JSON.stringify(varieties));
+    }
+
+    // フォロー中
+    if (!localStorage.getItem(STORAGE_KEYS.FOLLOWING)) {
+        localStorage.setItem(STORAGE_KEYS.FOLLOWING, JSON.stringify([1, 3]));
+    }
+
+    // 投稿データ
+    if (!localStorage.getItem(STORAGE_KEYS.POSTS)) {
+        const posts = [
+            {
+                id: 1,
+                type: 'photo',
+                userId: 1,
+                timestamp: new Date(Date.now() - 3600000).toISOString(),
+                image: SAMPLE_IMAGES.fields[0],
+                text: '今年も田植えが無事に終わりました！天気にも恵まれて最高の条件でした。',
+                tags: ['#田植え', '#水稲', '#コシヒカリ'],
+                likes: 24,
+                comments: 5,
+                liked: false
+            },
+            {
+                id: 2,
+                type: 'pesticide',
+                userId: 2,
+                timestamp: new Date(Date.now() - 7200000).toISOString(),
+                image: SAMPLE_IMAGES.fields[1],
+                text: 'ウンカ対策でスタークル散布。希釈倍率を守って丁寧に。',
+                tags: ['#農薬散布', '#病害虫対策'],
+                likes: 18,
+                comments: 3,
+                liked: false,
+                recordData: {
+                    crop: '水稲（コシヒカリ）',
+                    field: '東田2号',
+                    pestName: 'スタークル粒剤',
+                    dilution: '1000倍',
+                    amount: '100L/10a'
+                }
+            },
+            {
+                id: 3,
+                type: 'fertilizer',
+                userId: 3,
+                timestamp: new Date(Date.now() - 14400000).toISOString(),
+                image: SAMPLE_IMAGES.fields[2],
+                text: '穂肥を施用しました。今年は少し早めに。',
+                tags: ['#施肥', '#穂肥', '#稲作'],
+                likes: 31,
+                comments: 8,
+                liked: false,
+                recordData: {
+                    crop: '水稲（あきたこまち）',
+                    field: '本田1号',
+                    fertName: '硫安',
+                    amount: '20kg/10a',
+                    method: '穂肥'
+                }
+            }
+        ];
+        localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(posts));
+    }
+
+    // 農薬記録
+    if (!localStorage.getItem(STORAGE_KEYS.PESTICIDE_RECORDS)) {
+        const records = [
+            {
+                id: 1,
+                datetime: '2026-02-05T09:00',
+                worker: '山田太郎',
+                crop: '水稲',
+                variety: 'コシヒカリ',
+                field: '本田1号',
+                pestName: 'スタークル粒剤',
+                dilution: '1000倍',
+                amount: '100L/10a',
+                area: '30a',
+                target: 'ウンカ類',
+                preharvest: '14日',
+                review: '効果を期待',
+                rating: 5,
+                images: 4
+            },
+            {
+                id: 2,
+                datetime: '2026-01-28T10:30',
+                worker: '山田太郎',
+                crop: '水稲',
+                variety: 'コシヒカリ',
+                field: '本田2号',
+                pestName: 'ジョイフル ワイパー用替えゴム',
+                dilution: '-',
+                amount: '-',
+                area: '-',
+                target: '-',
+                preharvest: '-',
+                review: '運転席：JGR-10 530mm 598円(税抜)\n助手席：JGR-5 400mm 498円(税抜)...',
+                rating: 4,
+                images: 1
+            },
+            {
+                id: 3,
+                datetime: '2026-01-15T14:00',
+                worker: '山田太郎',
+                crop: '水稲',
+                variety: 'コシヒカリ',
+                field: '-',
+                pestName: 'Panasonic M-65/65B20L',
+                dilution: '-',
+                amount: '-',
+                area: '-',
+                target: '-',
+                preharvest: '-',
+                review: '前回の交換から4年経った為、購入。\n今回も一緒にLife Winkも買いました...',
+                rating: 3,
+                images: 1
+            }
+        ];
+        localStorage.setItem(STORAGE_KEYS.PESTICIDE_RECORDS, JSON.stringify(records));
+    }
+
+    // 肥料記録
+    if (!localStorage.getItem(STORAGE_KEYS.FERTILIZER_RECORDS)) {
+        const records = [
+            {
+                id: 1,
+                datetime: '2026-02-01T08:00',
+                worker: '山田太郎',
+                crop: '水稲',
+                field: '本田1号',
+                fertName: '硫安',
+                amount: '20kg/10a',
+                area: '30a',
+                method: '穂肥',
+                npk: '21-0-0',
+                review: '標準量で施用'
+            }
+        ];
+        localStorage.setItem(STORAGE_KEYS.FERTILIZER_RECORDS, JSON.stringify(records));
+    }
+
+    // 農機具
+    if (!localStorage.getItem(STORAGE_KEYS.EQUIPMENT)) {
+        const equipment = [
+            { id: 1, type: 'トラクター', maker: 'クボタ', model: 'L1-245', year: '2020' },
+            { id: 2, type: 'コンバイン', maker: 'ヤンマー', model: 'YH448', year: '2018' }
+        ];
+        localStorage.setItem(STORAGE_KEYS.EQUIPMENT, JSON.stringify(equipment));
+    }
+
+    // 作物
+    if (!localStorage.getItem(STORAGE_KEYS.CROPS)) {
+        const crops = [
+            { id: 1, name: '水稲', variety: 'コシヒカリ', field: '本田1号', area: '30a' },
+            { id: 2, name: '枝豆', variety: '湯上がり娘', field: '畑2号', area: '10a' }
+        ];
+        localStorage.setItem(STORAGE_KEYS.CROPS, JSON.stringify(crops));
+    }
+}
+
+function getData(key) {
+    return JSON.parse(localStorage.getItem(key) || '[]');
+}
+
+function saveData(key, data) {
+    localStorage.setItem(key, JSON.stringify(data));
+}
+
+// ==============================================
+// ナビゲーション
+// ==============================================
+function setupNavigation() {
+    const navItems = document.querySelectorAll('.nav-item');
+    const titles = {
+        home: 'ストリーム',
+        mypage: 'マイページ',
+        post: '投稿',
+        crops: '品種別',
+        records: 'レビュー'
+    };
+
+    navItems.forEach(item => {
+        item.addEventListener('click', () => {
+            const screen = item.dataset.screen;
+            switchScreen(screen);
+            document.getElementById('header-title').textContent = titles[screen] || '';
+            document.getElementById('btn-back').style.display = 'none';
+
+            navItems.forEach(n => n.classList.remove('active'));
+            item.classList.add('active');
+        });
+    });
+}
+
+function switchScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(`screen-${name}`).classList.add('active');
+}
+
+// ==============================================
+// ストリームタブ
+// ==============================================
+function setupStreamTabs() {
+    const tabs = document.querySelectorAll('.stream-tab');
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+
+            const filter = tab.dataset.filter;
+            if (filter === 'follow') {
+                document.getElementById('user-grid').style.display = 'none';
+                document.getElementById('timeline-feed').style.display = 'block';
+                document.getElementById('recommend-banner').style.display = 'none';
+                renderTimelineFeed();
+            } else {
+                document.getElementById('user-grid').style.display = 'grid';
+                document.getElementById('timeline-feed').style.display = 'none';
+                document.getElementById('recommend-banner').style.display = 'block';
+                renderUserGrid();
+            }
+        });
+    });
+}
+
+// ==============================================
+// おすすめバナー
+// ==============================================
+function setupBanner() {
+    document.getElementById('banner-close').addEventListener('click', () => {
+        document.getElementById('recommend-banner').style.display = 'none';
+    });
+}
+
+// ==============================================
+// クイック投稿
+// ==============================================
+function setupQuickPost() {
+    document.getElementById('quick-post-trigger').addEventListener('click', () => {
+        document.querySelector('.nav-item[data-screen="post"]').click();
+    });
+}
+
+// ==============================================
+// ユーザーグリッド表示
+// ==============================================
+function renderUserGrid() {
+    const container = document.getElementById('user-grid');
+    const users = getData(STORAGE_KEYS.USERS);
+    const following = getData(STORAGE_KEYS.FOLLOWING);
+
+    container.innerHTML = users.map(user => `
+        <div class="user-card">
+            <img src="${user.image}" alt="${user.name}" class="user-card-image" onerror="this.src='https://via.placeholder.com/300x225?text=🌾'">
+            <div class="user-card-info">
+                <div class="user-card-avatar">${user.avatar}</div>
+                <div class="user-card-text">
+                    <div class="user-card-crop">${user.crop}</div>
+                    <div class="user-card-name">${user.name}</div>
+                </div>
+            </div>
+            <button class="user-card-follow ${following.includes(user.id) ? 'following' : ''}" data-user-id="${user.id}">
+                ${following.includes(user.id) ? '✓ フォロー中' : '👤+ フォロー'}
+            </button>
+        </div>
+    `).join('');
+
+    // フォローボタンイベント
+    container.querySelectorAll('.user-card-follow').forEach(btn => {
+        btn.addEventListener('click', () => toggleFollow(parseInt(btn.dataset.userId)));
+    });
+}
+
+function toggleFollow(userId) {
+    let following = getData(STORAGE_KEYS.FOLLOWING);
+    if (following.includes(userId)) {
+        following = following.filter(id => id !== userId);
+    } else {
+        following.push(userId);
+    }
+    saveData(STORAGE_KEYS.FOLLOWING, following);
+    renderUserGrid();
+}
+
+// ==============================================
+// タイムラインフィード
+// ==============================================
+function renderTimelineFeed() {
+    const container = document.getElementById('timeline-feed');
+    const posts = getData(STORAGE_KEYS.POSTS);
+    const users = getData(STORAGE_KEYS.USERS);
+    const following = getData(STORAGE_KEYS.FOLLOWING);
+
+    const followedPosts = posts.filter(post => following.includes(post.userId));
+
+    if (followedPosts.length === 0) {
+        container.innerHTML = '<p style="text-align:center;color:#a0a0b0;padding:40px;">フォロー中のユーザーの投稿がありません</p>';
+        return;
+    }
+
+    container.innerHTML = followedPosts.map(post => {
+        const user = users.find(u => u.id === post.userId) || { name: '不明', avatar: '👤', location: '' };
+        return createPostCard(post, user);
+    }).join('');
+
+    // いいねボタン
+    container.querySelectorAll('.action-btn[data-action="like"]').forEach(btn => {
+        btn.addEventListener('click', () => toggleLike(parseInt(btn.dataset.postId)));
+    });
+}
+
+function createPostCard(post, user) {
+    const timeAgo = getTimeAgo(post.timestamp);
+    const typeLabels = { photo: '📷', pesticide: '💊農薬', fertilizer: '🌱肥料' };
+
+    let recordDetails = '';
+    if (post.type === 'pesticide' && post.recordData) {
+        recordDetails = `
+            <div class="post-record-details">
+                <div class="record-row"><span class="record-label">作物</span><span>${post.recordData.crop}</span></div>
+                <div class="record-row"><span class="record-label">農薬</span><span>${post.recordData.pestName}</span></div>
+                <div class="record-row"><span class="record-label">希釈</span><span>${post.recordData.dilution}</span></div>
+                <div class="record-row"><span class="record-label">量</span><span>${post.recordData.amount}</span></div>
+            </div>
+        `;
+    } else if (post.type === 'fertilizer' && post.recordData) {
+        recordDetails = `
+            <div class="post-record-details">
+                <div class="record-row"><span class="record-label">作物</span><span>${post.recordData.crop}</span></div>
+                <div class="record-row"><span class="record-label">肥料</span><span>${post.recordData.fertName}</span></div>
+                <div class="record-row"><span class="record-label">量</span><span>${post.recordData.amount}</span></div>
+                <div class="record-row"><span class="record-label">方法</span><span>${post.recordData.method}</span></div>
+            </div>
+        `;
+    }
+
+    return `
+        <article class="post-card">
+            <div class="post-header">
+                <div class="post-avatar">${user.avatar}</div>
+                <div class="post-user-info">
+                    <div class="post-user-name">${user.name}</div>
+                    <div class="post-meta">${user.location} • ${timeAgo}</div>
+                </div>
+                <span class="post-type-badge">${typeLabels[post.type]}</span>
+            </div>
+            <img src="${post.image}" class="post-image" onerror="this.src='https://via.placeholder.com/600x375?text=🌾'">
+            ${recordDetails}
+            <div class="post-content">
+                <p class="post-text">${post.text}</p>
+                <div class="post-tags">${post.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+            </div>
+            <div class="post-actions">
+                <button class="action-btn ${post.liked ? 'liked' : ''}" data-action="like" data-post-id="${post.id}">
+                    ${post.liked ? '❤️' : '🤍'} ${post.likes}
+                </button>
+                <button class="action-btn">💬 ${post.comments}</button>
+                <button class="action-btn">🔗 共有</button>
+            </div>
+        </article>
+    `;
+}
+
+function toggleLike(postId) {
+    const posts = getData(STORAGE_KEYS.POSTS);
+    const post = posts.find(p => p.id === postId);
+    if (post) {
+        post.liked = !post.liked;
+        post.likes += post.liked ? 1 : -1;
+        saveData(STORAGE_KEYS.POSTS, posts);
+        renderTimelineFeed();
+    }
+}
+
+function getTimeAgo(timestamp) {
+    const diff = Date.now() - new Date(timestamp).getTime();
+    const mins = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+    if (mins < 60) return `${mins}分前`;
+    if (hours < 24) return `${hours}時間前`;
+    return `${days}日前`;
+}
+
+// ==============================================
+// マイページ
+// ==============================================
+function renderMyCrops() {
+    const container = document.getElementById('my-crops');
+    const crops = getData(STORAGE_KEYS.CROPS);
+
+    container.innerHTML = crops.map(c => `
+        <div class="crop-card">
+            <div class="crop-card-icon">🌾</div>
+            <div class="crop-card-name">${c.name}</div>
+            <div class="crop-card-variety">${c.variety}</div>
+        </div>
+    `).join('');
+}
+
+function renderMyEquipment() {
+    const container = document.getElementById('my-equipment');
+    const equipment = getData(STORAGE_KEYS.EQUIPMENT);
+    const icons = {
+        'トラクター': '🚜', 'コンバイン': '🌾', '田植機': '🌱',
+        '乾燥機': '♨️', '動力噴霧器': '💨', 'その他': '🔧'
+    };
+
+    container.innerHTML = equipment.map(e => `
+        <div class="equipment-item">
+            <span class="equipment-icon">${icons[e.type] || '🔧'}</span>
+            <div class="equipment-info">
+                <div class="equipment-type">${e.type}</div>
+                <div class="equipment-detail">${e.maker} ${e.model}（${e.year}年）</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// ==============================================
+// 品種グリッド
+// ==============================================
+function renderVarietyGrid() {
+    const container = document.getElementById('variety-grid');
+    const varieties = getData(STORAGE_KEYS.VARIETIES);
+
+    container.innerHTML = varieties.map(v => `
+        <div class="variety-card" data-variety-id="${v.id}">
+            <img src="${v.image}" alt="${v.name}" onerror="this.src='https://via.placeholder.com/300x300?text=🌾'">
+            <div class="variety-card-overlay">
+                <div class="variety-user-count">👤 ${v.users.toLocaleString()}</div>
+                <div class="variety-name">${v.name}</div>
+            </div>
+        </div>
+    `).join('');
+
+    // クリックで品種詳細へ
+    container.querySelectorAll('.variety-card').forEach(card => {
+        card.addEventListener('click', () => {
+            const id = parseInt(card.dataset.varietyId);
+            openVarietyDetail(id);
+        });
+    });
+}
+
+function setupAlphabetFilter() {
+    const buttons = document.querySelectorAll('.alpha-btn');
+    buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            buttons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            // フィルタリングロジックはここに追加可能
+        });
+    });
+}
+
+// ==============================================
+// 品種詳細
+// ==============================================
+function setupVarietyDetail() {
+    const tabs = document.querySelectorAll('.vd-tab');
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+
+            document.querySelectorAll('.vd-content').forEach(c => c.classList.remove('active'));
+            const target = tab.dataset.tab;
+            if (target === 'top') {
+                document.getElementById('vd-top').classList.add('active');
+            } else if (target === 'pesticides') {
+                document.getElementById('vd-pesticides').classList.add('active');
+            } else if (target === 'journal') {
+                document.getElementById('vd-journal').classList.add('active');
+            }
+        });
+    });
+
+    document.getElementById('btn-back').addEventListener('click', () => {
+        document.querySelector('.nav-item[data-screen="crops"]').click();
+    });
+}
+
+function openVarietyDetail(id) {
+    const varieties = getData(STORAGE_KEYS.VARIETIES);
+    const variety = varieties.find(v => v.id === id);
+    if (!variety) return;
+
+    currentVariety = variety;
+
+    // ヘッダー更新
+    document.getElementById('header-title').textContent = variety.name;
+    document.getElementById('btn-back').style.display = 'block';
+
+    // ヒーロー画像
+    document.getElementById('variety-hero').querySelector('img').src = variety.image;
+    document.getElementById('variety-attention-title').textContent = `注目の${variety.name}`;
+    document.getElementById('variety-search-title').textContent = `${variety.name}の全農薬を検索`;
+
+    // 注目のカード
+    const users = getData(STORAGE_KEYS.USERS).filter(u => u.crop.includes(variety.name.slice(0, 2)));
+    const attentionGrid = document.getElementById('attention-grid');
+    attentionGrid.innerHTML = users.slice(0, 4).map(u => `
+        <div class="attention-card">
+            <img src="${u.image}" alt="" onerror="this.src='https://via.placeholder.com/200x150?text=🌾'">
+            <div class="attention-card-info">
+                <div class="attention-card-title">${u.name}の栽培</div>
+                <div class="attention-card-desc">${variety.name}に乗っています。</div>
+            </div>
+        </div>
+    `).join('') || '<p class="empty-message">まだ投稿がありません</p>';
+
+    // 画面切り替え
+    switchScreen('variety-detail');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+}
+
+// ==============================================
+// パーツレビュー/作業日誌
+// ==============================================
+function setupReviewTabs() {
+    const tabs = document.querySelectorAll('.review-main-tab');
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+
+            const type = tab.dataset.type;
+            if (type === 'review') {
+                document.getElementById('review-list').style.display = 'block';
+                document.getElementById('journal-full-list').style.display = 'none';
+                renderReviewList();
+            } else {
+                document.getElementById('review-list').style.display = 'none';
+                document.getElementById('journal-full-list').style.display = 'block';
+                renderJournalList();
+            }
+        });
+    });
+}
+
+function renderReviewList() {
+    const container = document.getElementById('review-list');
+    const records = getData(STORAGE_KEYS.PESTICIDE_RECORDS);
+
+    if (records.length === 0) {
+        container.innerHTML = '<p class="empty-message">レビューがありません</p>';
+        return;
+    }
+
+    container.innerHTML = records.map(r => `
+        <div class="review-item">
+            <div class="review-item-image-container">
+                <img src="${SAMPLE_IMAGES.products[0]}" class="review-item-image" alt="">
+                ${r.images > 1 ? `<span class="review-image-count">${r.images}</span>` : ''}
+            </div>
+            <div class="review-item-content">
+                <div class="review-item-category">${r.variety || r.crop}[${r.crop}]</div>
+                <div class="review-item-title">${r.pestName}</div>
+                <div class="review-item-desc">${r.review}</div>
+                <div class="review-item-meta">
+                    <span>👍 ${Math.floor(Math.random() * 20)}</span>
+                    <span>💬 ${Math.floor(Math.random() * 5)}</span>
+                    <span>${getDaysAgo(r.datetime)}日前</span>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderJournalList() {
+    const container = document.getElementById('journal-full-list');
+    const records = getData(STORAGE_KEYS.PESTICIDE_RECORDS);
+
+    container.innerHTML = records.map(r => `
+        <div class="journal-item">
+            <img src="${SAMPLE_IMAGES.products[1]}" class="journal-item-image" alt="">
+            <div class="journal-item-content">
+                <div class="journal-item-category">${r.variety || r.crop}[${r.crop}]</div>
+                <div class="journal-item-title">${r.pestName.includes('交換') ? r.pestName : r.pestName + 'の交換'}</div>
+                <div class="journal-item-desc">${r.review}</div>
+                <div class="journal-item-meta">
+                    <span>👍 ${Math.floor(Math.random() * 10)}</span>
+                    <span>💬 ${Math.floor(Math.random() * 3)}</span>
+                    <span>${getDaysAgo(r.datetime)}日前</span>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function getDaysAgo(datetime) {
+    if (!datetime) return 0;
+    const diff = Date.now() - new Date(datetime).getTime();
+    return Math.floor(diff / 86400000);
+}
+
+// ==============================================
+// 投稿作成
+// ==============================================
+function setupPostTabs() {
+    const tabs = document.querySelectorAll('.post-tab');
+    const forms = document.querySelectorAll('.post-form');
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+
+            forms.forEach(f => f.classList.remove('active'));
+            document.getElementById(`form-${tab.dataset.type}`).classList.add('active');
+        });
+    });
+}
+
+function setupPhotoUploads() {
+    setupPhotoUpload('photo-input', 'photo-preview', 'upload-placeholder');
+    setupPhotoUpload('pest-photo-input', 'pest-photo-preview');
+    setupPhotoUpload('fert-photo-input', 'fert-photo-preview');
+}
+
+function setupPhotoUpload(inputId, previewId, placeholderId) {
+    const input = document.getElementById(inputId);
+    const preview = document.getElementById(previewId);
+    if (!input || !preview) return;
+
+    input.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                preview.src = ev.target.result;
+                preview.classList.remove('hidden');
+                if (placeholderId) {
+                    document.getElementById(placeholderId)?.classList.add('hidden');
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+}
+
+function setupForms() {
+    // Photo form
+    document.getElementById('form-photo').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const preview = document.getElementById('photo-preview');
+        if (preview.classList.contains('hidden')) {
+            alert('写真を選択してください');
+            return;
+        }
+
+        const posts = getData(STORAGE_KEYS.POSTS);
+        posts.unshift({
+            id: Date.now(),
+            type: 'photo',
+            userId: 0,
+            timestamp: new Date().toISOString(),
+            image: preview.src,
+            text: document.getElementById('photo-comment').value || '農作業の様子',
+            tags: document.getElementById('photo-tags').value.split(' ').filter(t => t.startsWith('#')),
+            likes: 0,
+            comments: 0,
+            liked: false
+        });
+        saveData(STORAGE_KEYS.POSTS, posts);
+
+        e.target.reset();
+        preview.classList.add('hidden');
+        document.getElementById('upload-placeholder')?.classList.remove('hidden');
+        alert('投稿しました！');
+        document.querySelector('.nav-item[data-screen="home"]').click();
+    });
+
+    // Pesticide form
+    document.getElementById('form-pesticide').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const preview = document.getElementById('pest-photo-preview');
+        if (preview.classList.contains('hidden')) {
+            alert('写真を選択してください');
+            return;
+        }
+
+        const recordData = {
+            datetime: document.getElementById('pest-datetime').value,
+            worker: document.getElementById('pest-worker').value,
+            crop: document.getElementById('pest-crop').value,
+            field: document.getElementById('pest-field').value,
+            pestName: document.getElementById('pest-name').value,
+            dilution: document.getElementById('pest-dilution').value,
+            amount: document.getElementById('pest-amount').value,
+            area: document.getElementById('pest-area').value,
+            target: document.getElementById('pest-target').value,
+            preharvest: document.getElementById('pest-preharvest').value,
+            review: document.getElementById('pest-review').value
+        };
+
+        // Save to records
+        const records = getData(STORAGE_KEYS.PESTICIDE_RECORDS);
+        records.unshift({ id: Date.now(), ...recordData });
+        saveData(STORAGE_KEYS.PESTICIDE_RECORDS, records);
+
+        // Save to posts
+        const posts = getData(STORAGE_KEYS.POSTS);
+        posts.unshift({
+            id: Date.now(),
+            type: 'pesticide',
+            userId: 0,
+            timestamp: new Date().toISOString(),
+            image: preview.src,
+            text: recordData.review || `${recordData.pestName}を散布しました`,
+            tags: ['#農薬散布', '#病害虫対策'],
+            likes: 0,
+            comments: 0,
+            liked: false,
+            recordData
+        });
+        saveData(STORAGE_KEYS.POSTS, posts);
+
+        e.target.reset();
+        preview.classList.add('hidden');
+        alert('農薬記録を投稿しました！');
+        renderReviewList();
+        document.querySelector('.nav-item[data-screen="home"]').click();
+    });
+
+    // Fertilizer form
+    document.getElementById('form-fertilizer').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const preview = document.getElementById('fert-photo-preview');
+        if (preview.classList.contains('hidden')) {
+            alert('写真を選択してください');
+            return;
+        }
+
+        const recordData = {
+            datetime: document.getElementById('fert-datetime').value,
+            worker: document.getElementById('fert-worker').value,
+            crop: document.getElementById('fert-crop').value,
+            field: document.getElementById('fert-field').value,
+            fertName: document.getElementById('fert-name').value,
+            amount: document.getElementById('fert-amount').value,
+            area: document.getElementById('fert-area').value,
+            method: document.getElementById('fert-method').value,
+            npk: document.getElementById('fert-npk').value,
+            review: document.getElementById('fert-review').value
+        };
+
+        // Save to records
+        const records = getData(STORAGE_KEYS.FERTILIZER_RECORDS);
+        records.unshift({ id: Date.now(), ...recordData });
+        saveData(STORAGE_KEYS.FERTILIZER_RECORDS, records);
+
+        // Save to posts
+        const posts = getData(STORAGE_KEYS.POSTS);
+        posts.unshift({
+            id: Date.now(),
+            type: 'fertilizer',
+            userId: 0,
+            timestamp: new Date().toISOString(),
+            image: preview.src,
+            text: recordData.review || `${recordData.fertName}を施肥しました`,
+            tags: ['#施肥', '#肥料'],
+            likes: 0,
+            comments: 0,
+            liked: false,
+            recordData
+        });
+        saveData(STORAGE_KEYS.POSTS, posts);
+
+        e.target.reset();
+        preview.classList.add('hidden');
+        alert('肥料記録を投稿しました！');
+        document.querySelector('.nav-item[data-screen="home"]').click();
+    });
+
+    // Equipment form
+    document.getElementById('form-equipment').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const equipment = getData(STORAGE_KEYS.EQUIPMENT);
+        equipment.push({
+            id: Date.now(),
+            type: document.getElementById('equip-type').value,
+            maker: document.getElementById('equip-maker').value,
+            model: document.getElementById('equip-model').value,
+            year: document.getElementById('equip-year').value
+        });
+        saveData(STORAGE_KEYS.EQUIPMENT, equipment);
+        e.target.reset();
+        document.getElementById('modal-equipment').classList.remove('active');
+        renderMyEquipment();
+        alert('農機具を追加しました！');
+    });
+
+    // Crop form
+    document.getElementById('form-crop').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const crops = getData(STORAGE_KEYS.CROPS);
+        crops.push({
+            id: Date.now(),
+            name: document.getElementById('crop-name').value,
+            variety: document.getElementById('crop-variety').value,
+            field: document.getElementById('crop-field').value,
+            area: document.getElementById('crop-area').value
+        });
+        saveData(STORAGE_KEYS.CROPS, crops);
+        e.target.reset();
+        document.getElementById('modal-crop').classList.remove('active');
+        renderMyCrops();
+        alert('作物を追加しました！');
+    });
+}
+
+// ==============================================
+// CSV出力
+// ==============================================
+function setupCSVExport() {
+    const panel = document.getElementById('export-panel');
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+        panel.classList.toggle('active');
+    });
+
+    document.getElementById('btn-download-csv').addEventListener('click', downloadCSV);
+}
+
+function downloadCSV() {
+    const format = document.getElementById('export-format').value;
+    const startDate = document.getElementById('export-start').value;
+    const endDate = document.getElementById('export-end').value;
+
+    let csv = '';
+
+    // Pesticide
+    const pestRecords = filterByDate(getData(STORAGE_KEYS.PESTICIDE_RECORDS), startDate, endDate);
+    if (pestRecords.length > 0) {
+        if (format === 'standard') {
+            csv += '農薬散布記録\n';
+            csv += '散布日時,作業者,作物名,圃場名,農薬名,希釈倍率,散布量,散布面積,対象病害虫,収穫前日数,メモ\n';
+        } else {
+            csv += '防除日誌\n';
+            csv += '月日,作物名,圃場,農薬名,希釈倍率,使用量,対象,作業者,備考\n';
+        }
+        pestRecords.forEach(r => {
+            csv += `${r.datetime},${r.worker},${r.crop},${r.field},${r.pestName},${r.dilution},${r.amount},${r.area},${r.target},${r.preharvest},"${r.review}"\n`;
+        });
+        csv += '\n';
+    }
+
+    // Fertilizer
+    const fertRecords = filterByDate(getData(STORAGE_KEYS.FERTILIZER_RECORDS), startDate, endDate);
+    if (fertRecords.length > 0) {
+        csv += '施肥記録\n';
+        csv += '施肥日時,作業者,作物名,圃場名,肥料名,施肥量,面積,方法,成分,メモ\n';
+        fertRecords.forEach(r => {
+            csv += `${r.datetime},${r.worker},${r.crop},${r.field},${r.fertName},${r.amount},${r.area},${r.method},${r.npk},"${r.review}"\n`;
+        });
+    }
+
+    // Download
+    const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+    const blob = new Blob([bom, csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `agri_compath_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    alert('CSVをダウンロードしました！');
+}
+
+function filterByDate(records, start, end) {
+    if (!start && !end) return records;
+    return records.filter(r => {
+        const date = r.datetime?.split('T')[0];
+        if (start && date < start) return false;
+        if (end && date > end) return false;
+        return true;
+    });
+}
+
+// ==============================================
+// モーダル
+// ==============================================
+function setupModals() {
+    document.getElementById('btn-add-equipment').addEventListener('click', () => {
+        document.getElementById('modal-equipment').classList.add('active');
+    });
+    document.getElementById('btn-add-crop').addEventListener('click', () => {
+        document.getElementById('modal-crop').classList.add('active');
+    });
+
+    document.querySelectorAll('.modal-close').forEach(btn => {
+        btn.addEventListener('click', () => btn.closest('.modal').classList.remove('active'));
+    });
+
+    document.querySelectorAll('.modal').forEach(modal => {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.classList.remove('active');
+        });
+    });
+}
+
+// ==============================================
+// サイドメニュー
+// ==============================================
+function setupSideMenu() {
+    const menu = document.getElementById('side-menu');
+    const overlay = document.getElementById('side-menu-overlay');
+    const btnProfile = document.getElementById('btn-profile-header');
+
+    if (btnProfile) {
+        btnProfile.addEventListener('click', () => {
+            menu.classList.add('active');
+            overlay.classList.add('active');
+        });
+    }
+
+    overlay.addEventListener('click', () => {
+        menu.classList.remove('active');
+        overlay.classList.remove('active');
+    });
+
+    // サイドメニュー項目
+    document.querySelectorAll('.side-menu-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+            e.preventDefault();
+            const action = item.dataset.action;
+            menu.classList.remove('active');
+            overlay.classList.remove('active');
+
+            switch (action) {
+                case 'clip':
+                    openScreen('clip', 'クリップ');
+                    break;
+                case 'messages':
+                    openScreen('messages', 'メッセージ');
+                    break;
+                case 'footprints':
+                    openScreen('footprints', '足あと');
+                    break;
+                case 'groups':
+                    openScreen('groups', 'グループ');
+                    break;
+                case 'my-posts':
+                case 'post-list':
+                    document.querySelector('.nav-item[data-screen="mypage"]').click();
+                    break;
+                default:
+                    alert(`${action} 機能は準備中です`);
+            }
+        });
+    });
+}
+
+function openScreen(name, title) {
+    switchScreen(name);
+    document.getElementById('header-title').textContent = title;
+    document.getElementById('btn-back').style.display = 'block';
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+}
+
+// ==============================================
+// カテゴリ選択
+// ==============================================
+const CATEGORIES = {
+    main: [
+        { id: 'pesticides', name: '農薬', icon: '💊' },
+        { id: 'fertilizers', name: '肥料', icon: '🌱' },
+        { id: 'seeds', name: '種子・苗', icon: '🌾' },
+        { id: 'equipment', name: '農機具', icon: '🚜' },
+        { id: 'tractors', name: 'トラクター', icon: '🚜' },
+        { id: 'combines', name: 'コンバイン', icon: '🌾' },
+        { id: 'planters', name: '田植機', icon: '🌱' },
+        { id: 'sprayers', name: '動力噴霧器', icon: '💨' },
+        { id: 'drones', name: 'ドローン', icon: '🛸' },
+        { id: 'storage', name: '倉庫・乾燥機', icon: '♨️' },
+        { id: 'tools', name: '農具', icon: '🔧' },
+        { id: 'iot', name: 'IoT・センサー', icon: '📡' },
+        { id: 'other', name: 'その他', icon: '📦' }
+    ],
+    sub: {
+        pesticides: [
+            '殺虫剤', '殺菌剤', '除草剤', '殺ダニ剤', '植物成長調整剤', 'その他'
+        ],
+        fertilizers: [
+            '窒素肥料', 'リン酸肥料', 'カリ肥料', '複合肥料', '有機肥料', '液体肥料', 'その他'
+        ],
+        equipment: [
+            'エンジン', 'タイヤ・ホイール', 'オイル・燃料', 'フィルター', 'バッテリー', 'ライト', 'その他'
+        ],
+        tractors: [
+            'ロータリー', 'プラウ', 'ハロー', 'フロントローダー', 'キャビン', 'その他'
+        ]
+    }
+};
+
+let selectedCategory = null;
+
+function setupCategorySelect() {
+    const btnOpenCategory = document.getElementById('btn-open-category');
+    const btnCategoryFilter = document.getElementById('btn-category-filter');
+    const btnPestCategory = document.getElementById('btn-pest-category');
+
+    if (btnOpenCategory) {
+        btnOpenCategory.addEventListener('click', () => openCategorySelect());
+    }
+    if (btnCategoryFilter) {
+        btnCategoryFilter.addEventListener('click', () => openCategorySelect());
+    }
+    if (btnPestCategory) {
+        btnPestCategory.addEventListener('click', () => openCategorySelect());
+    }
+}
+
+function openCategorySelect() {
+    const container = document.getElementById('category-list');
+    container.innerHTML = CATEGORIES.main.map(cat => `
+        <div class="category-item" data-category="${cat.id}">
+            <span>${cat.icon} ${cat.name}</span>
+            <span class="category-item-arrow">＞</span>
+        </div>
+    `).join('');
+
+    container.querySelectorAll('.category-item').forEach(item => {
+        item.addEventListener('click', () => {
+            const catId = item.dataset.category;
+            if (CATEGORIES.sub[catId]) {
+                openSubcategorySelect(catId);
+            } else {
+                selectCategory(catId, CATEGORIES.main.find(c => c.id === catId)?.name);
+            }
+        });
+    });
+
+    openScreen('category-select', 'カテゴリを選択');
+}
+
+function openSubcategorySelect(catId) {
+    const category = CATEGORIES.main.find(c => c.id === catId);
+    const subs = CATEGORIES.sub[catId] || [];
+
+    const searchAll = document.getElementById('subcategory-search-all');
+    searchAll.innerHTML = `${category.name} の全体を検索`;
+    searchAll.onclick = () => selectCategory(catId, category.name);
+
+    const container = document.getElementById('subcategory-list');
+    container.innerHTML = subs.map(sub => `
+        <div class="subcategory-item" data-sub="${sub}">${sub}</div>
+    `).join('');
+
+    container.querySelectorAll('.subcategory-item').forEach(item => {
+        item.addEventListener('click', () => {
+            selectCategory(catId, `${category.name} ＞ ${item.dataset.sub}`);
+        });
+    });
+
+    openScreen('subcategory-select', 'カテゴリを選択');
+}
+
+function selectCategory(catId, displayName) {
+    selectedCategory = { id: catId, name: displayName };
+
+    // 入力フィールドに反映
+    const pestCategoryInput = document.getElementById('pest-category');
+    const btnPestCategory = document.getElementById('btn-pest-category');
+    if (pestCategoryInput) pestCategoryInput.value = displayName;
+    if (btnPestCategory) btnPestCategory.textContent = displayName + ' ＞';
+
+    // 元の画面に戻る
+    document.getElementById('btn-back').click();
+}
+
+// ==============================================
+// レビュー詳細
+// ==============================================
+let currentReview = null;
+
+function setupReviewDetail() {
+    // レビューリストのクリックイベント
+    document.addEventListener('click', (e) => {
+        const reviewItem = e.target.closest('.review-item, .journal-item');
+        if (reviewItem) {
+            const records = getData(STORAGE_KEYS.PESTICIDE_RECORDS);
+            const index = Array.from(reviewItem.parentNode.children).indexOf(reviewItem);
+            if (records[index]) {
+                openReviewDetail(records[index]);
+            }
+        }
+    });
+
+    // アクションバー
+    document.querySelectorAll('.review-action').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const action = btn.dataset.action;
+            switch (action) {
+                case 'like':
+                    btn.classList.toggle('active');
+                    alert('イイね！しました');
+                    break;
+                case 'comment':
+                    document.getElementById('modal-comment').classList.add('active');
+                    break;
+                case 'clip':
+                    alert('クリップしました');
+                    break;
+                case 'share':
+                    if (navigator.share) {
+                        navigator.share({ title: 'Agri Compath', text: 'レビューを共有' });
+                    } else {
+                        alert('共有リンクをコピーしました');
+                    }
+                    break;
+            }
+        });
+    });
+
+    // コメント書くボタン
+    const btnWriteComment = document.getElementById('btn-write-comment');
+    if (btnWriteComment) {
+        btnWriteComment.addEventListener('click', () => {
+            document.getElementById('modal-comment').classList.add('active');
+        });
+    }
+
+    // コメント送信
+    const formComment = document.getElementById('form-comment');
+    if (formComment) {
+        formComment.addEventListener('submit', (e) => {
+            e.preventDefault();
+            alert('コメントを投稿しました！');
+            document.getElementById('modal-comment').classList.remove('active');
+            e.target.reset();
+        });
+    }
+}
+
+function openReviewDetail(record) {
+    currentReview = record;
+
+    // 詳細を表示
+    document.getElementById('review-detail-title').textContent = record.pestName;
+    document.getElementById('review-detail-price').textContent = record.price ? `${record.price.toLocaleString()} 円` : '価格未登録';
+    document.getElementById('review-detail-source').textContent = record.source || 'JA購入';
+    document.getElementById('review-detail-breadcrumb').textContent = `農薬 ＞ ${record.target || '殺虫剤'}`;
+
+    // おすすめ記事
+    renderRecommendedArticles();
+
+    openScreen('review-detail', 'レビュー詳細');
+    document.getElementById('btn-more').style.display = 'block';
+}
+
+function renderRecommendedArticles() {
+    const container = document.getElementById('recommended-list');
+    const records = getData(STORAGE_KEYS.PESTICIDE_RECORDS).slice(0, 3);
+
+    container.innerHTML = records.map(r => `
+        <div class="recommended-item">
+            <img src="${SAMPLE_IMAGES.products[0]}" alt="">
+            <div class="recommended-item-info">
+                <div class="recommended-item-title">${r.pestName}</div>
+                <div class="recommended-item-desc">${r.variety || r.crop}[${r.crop}] - ${r.worker || '農家'}さん</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+// ==============================================
+// 初期化に追加
+// ==============================================
+const originalInitApp = initApp;
+initApp = function () {
+    originalInitApp();
+    setupSideMenu();
+    setupCategorySelect();
+    setupReviewDetail();
+    setupCircularMenu();
+    setupMaintenanceForm();
+};
+
+// ==============================================
+// 円形投稿メニュー
+// ==============================================
+function setupCircularMenu() {
+    const menu = document.getElementById('circular-menu');
+    const overlay = document.getElementById('circular-menu-overlay');
+    const closeBtn = document.getElementById('circular-menu-close');
+    const centerBtn = document.querySelector('.nav-center-btn');
+
+    if (centerBtn) {
+        centerBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            menu.classList.add('active');
+            overlay.classList.add('active');
+        });
+    }
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+            menu.classList.remove('active');
+            overlay.classList.remove('active');
+        });
+    }
+
+    overlay.addEventListener('click', () => {
+        menu.classList.remove('active');
+        overlay.classList.remove('active');
+    });
+
+    // 円形メニュー項目
+    document.querySelectorAll('.circular-item').forEach(item => {
+        item.addEventListener('click', () => {
+            const action = item.dataset.action;
+            menu.classList.remove('active');
+            overlay.classList.remove('active');
+
+            switch (action) {
+                case 'photo-album':
+                    openScreen('mypage', 'フォトアルバム');
+                    break;
+                case 'maintenance':
+                    openScreen('maintenance', '整備情報の入力');
+                    break;
+                case 'photo-post':
+                    document.querySelector('.nav-item[data-screen="post"]').click();
+                    break;
+                case 'parts-review':
+                    document.querySelector('.nav-item[data-screen="records"]').click();
+                    break;
+                case 'fuel-record':
+                    openScreen('fuel', '燃費記録');
+                    break;
+                case 'blog':
+                    openScreen('blog', 'ブログ投稿');
+                    break;
+                case 'whats-up':
+                    openScreen('whatsup', '何シテル？');
+                    break;
+            }
+        });
+    });
+}
+
+// ==============================================
+// 整備手帳フォーム
+// ==============================================
+let processCount = 2;
+
+function setupMaintenanceForm() {
+    // 難易度セレクター
+    const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+    const difficultyLabel = document.querySelector('.difficulty-label');
+    const difficultyLabels = ['初級', '中級', '上級'];
+
+    difficultyBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const level = parseInt(btn.dataset.level);
+            difficultyBtns.forEach((b, i) => {
+                b.classList.toggle('active', i < level);
+            });
+            difficultyLabel.textContent = difficultyLabels[level - 1];
+        });
+    });
+
+    // 作業時間セレクター
+    const timeBtns = document.querySelectorAll('.time-btn');
+    const timeLabel = document.querySelector('.time-label');
+    const timeLabels = {
+        '30': '30分以内',
+        '60': '1時間以内',
+        '180': '3時間以内',
+        '360': '6時間以内',
+        '720': '12時間以内',
+        'more': '12時間以上'
+    };
+
+    timeBtns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            timeBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            timeLabel.textContent = timeLabels[btn.dataset.time];
+        });
+    });
+
+    // 工程追加
+    const addProcessBtn = document.getElementById('btn-add-process');
+    if (addProcessBtn) {
+        addProcessBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            processCount++;
+            const processList = document.getElementById('process-list');
+            const newProcess = document.createElement('div');
+            newProcess.className = 'process-item';
+            newProcess.innerHTML = `
+                <div class="process-number">${processCount} <span class="optional">任意</span></div>
+                <div class="process-content">
+                    <div class="process-image-upload">
+                        <span>🖼️</span>
+                        <span>画像を追加する</span>
+                    </div>
+                    <textarea placeholder="作業手順・作業のコツ・注意点などを入力してください。"></textarea>
+                </div>
+            `;
+            processList.appendChild(newProcess);
+        });
+    }
+
+    // 投稿ボタン
+    const submitBtn = document.getElementById('btn-maintenance-submit');
+    if (submitBtn) {
+        submitBtn.addEventListener('click', () => {
+            alert('整備情報を投稿しました！');
+            document.querySelector('.nav-item[data-screen="home"]').click();
+        });
+    }
+
+    // カテゴリ選択
+    const categoryBtn = document.getElementById('maintenance-category-btn');
+    if (categoryBtn) {
+        categoryBtn.addEventListener('click', () => openCategorySelect());
+    }
+}
+
+// ==============================================
+// 新画面ナビゲーション
+// ==============================================
+function setupNewScreens() {
+    // 閉じるボタン
+    document.querySelectorAll('.btn-close-screen').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelector('.nav-item[data-screen="home"]').click();
+        });
+    });
+
+    // 戻るボタン
+    document.querySelectorAll('.btn-back').forEach(btn => {
+        btn.addEventListener('click', () => {
+            window.history.back();
+        });
+    });
+
+    // ガレージ画面へのリンク（マイページから）
+    document.querySelectorAll('.crop-card').forEach(card => {
+        card.addEventListener('click', () => {
+            openScreen('garage', 'ガレージ');
+        });
+    });
+
+    // パーツ情報画面
+    document.querySelectorAll('[data-action="parts-review"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            openScreen('parts-info', 'パーツ情報の入力');
+        });
+    });
+
+    // アルバム編集画面
+    document.querySelectorAll('.garage-link.active').forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            openScreen('album-edit', 'アルバム編集');
+        });
+    });
+
+    // ブログ強化版画面
+    const blogLinks = document.querySelectorAll('[data-action="blog"]');
+    blogLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            openScreen('blog-enhanced', 'ブログ投稿');
+        });
+    });
+}
+
+// 円形メニューからパーツ情報への遷移を更新
+const originalSetupCircularMenu = setupCircularMenu;
+setupCircularMenu = function () {
+    originalSetupCircularMenu();
+
+    // パーツレビューをパーツ情報入力に変更
+    document.querySelectorAll('.circular-item[data-action="parts-review"]').forEach(item => {
+        item.addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.getElementById('circular-menu').classList.remove('active');
+            document.getElementById('circular-menu-overlay').classList.remove('active');
+            openScreen('parts-info', 'パーツ情報の入力');
+        });
+    });
+};
+
+// 初期化に追加
+const extendedInit = initApp;
+initApp = function () {
+    extendedInit();
+    setupNewScreens();
+    setupRecordMenu();
+    setupCameraCapture();
+    setupTimelineTabs();
+    setupSearchScreen();
+};
+
+// ==============================================
+// 記録円形メニュー
+// ==============================================
+function setupRecordMenu() {
+    const recordBtn = document.getElementById('btn-record-menu');
+    const menu = document.getElementById('record-menu');
+    const overlay = document.getElementById('record-menu-overlay');
+    const closeBtn = document.getElementById('record-menu-close');
+
+    if (!recordBtn || !menu) return;
+
+    recordBtn.addEventListener('click', () => {
+        menu.classList.add('active');
+        overlay.classList.add('active');
+    });
+
+    closeBtn?.addEventListener('click', () => {
+        menu.classList.remove('active');
+        overlay.classList.remove('active');
+    });
+
+    overlay?.addEventListener('click', () => {
+        menu.classList.remove('active');
+        overlay.classList.remove('active');
+    });
+
+    // 記録メニュー項目
+    document.querySelectorAll('#record-menu .circular-item').forEach(item => {
+        item.addEventListener('click', () => {
+            const action = item.dataset.action;
+            menu.classList.remove('active');
+            overlay.classList.remove('active');
+
+            switch (action) {
+                case 'tweet-record':
+                    openScreen('post', 'つぶやき投稿');
+                    break;
+                case 'pesticide-record':
+                    // 農薬記録画面へ（既存のrecords画面を流用）
+                    openScreen('records', '農薬記録');
+                    document.querySelector('.record-type-tabs .record-tab[data-type="pesticide"]')?.click();
+                    break;
+                case 'fertilizer-record':
+                    openScreen('records', '肥料記録');
+                    document.querySelector('.record-type-tabs .record-tab[data-type="fertilizer"]')?.click();
+                    break;
+                case 'harvest-record':
+                    alert('収穫記録画面（開発中）');
+                    break;
+                case 'shipping-record':
+                    alert('出荷記録画面（開発中）');
+                    break;
+                case 'irrigation-record':
+                    alert('水管理記録画面（開発中）');
+                    break;
+                case 'material-record':
+                    alert('資材記録画面（開発中）');
+                    break;
+                case 'blog':
+                    openScreen('blog-enhanced', 'ブログ投稿');
+                    break;
+                case 'photo-album':
+                    openScreen('album-edit', 'フォトアルバム');
+                    break;
+            }
+        });
+    });
+}
+
+// ==============================================
+// カメラ撮影機能
+// ==============================================
+function setupCameraCapture() {
+    const cameraBtn = document.getElementById('btn-camera-capture');
+    if (!cameraBtn) return;
+
+    cameraBtn.addEventListener('click', () => {
+        // カメラ入力を作成
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.capture = 'environment'; // 背面カメラ
+
+        input.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                // 写真選択後、投稿画面に遷移
+                openScreen('post', '写真投稿');
+                alert('写真を選択しました: ' + file.name);
+            }
+        };
+
+        input.click();
+    });
+}
+
+// ==============================================
+// タイムラインタブ切り替え
+// ==============================================
+function setupTimelineTabs() {
+    document.querySelectorAll('.timeline-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.timeline-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+
+            const filter = tab.dataset.filter;
+            // フィルタリングロジック（デモ用）
+            console.log('タイムラインフィルター:', filter);
+        });
+    });
+}
+
+// ==============================================
+// 検索画面
+// ==============================================
+function setupSearchScreen() {
+    // 検索カテゴリ切り替え
+    document.querySelectorAll('.search-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.search-cat-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+
+    // 地域ボタン
+    document.querySelectorAll('.region-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            alert('地域検索: ' + btn.textContent);
+        });
+    });
+
+    // 作物カテゴリ
+    document.querySelectorAll('.crop-cat-item').forEach(item => {
+        item.addEventListener('click', () => {
+            const crop = item.querySelector('span:last-child').textContent;
+            alert('作物カテゴリ: ' + crop);
+        });
+    });
+
+    // 検索タグ
+    document.querySelectorAll('.search-tag').forEach(tag => {
+        tag.addEventListener('click', () => {
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) {
+                searchInput.value = tag.textContent;
+            }
+        });
+    });
+}

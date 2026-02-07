@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Agri Compath - 農家のためのSNS</title>
+    <meta name="description" content="農家専用SNS。農薬・肥料の記録、トレーサビリティCSV出力、コミュニティ機能を搭載。">
+
+    <!-- PWA設定 -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1f1f1f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AgriComp">
+    <link rel="apple-touch-icon" href="icons/icon.svg">
+
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- サービスワーカー登録 -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        }
+    </script>
+</head>
+
+<body>
+    <!-- スプラッシュ画面 -->
+    <div id="splash-screen" class="splash">
+        <div class="splash-content">
+            <div class="splash-icon">🌾</div>
+            <h1>Agri Compath</h1>
+            <p>農家のためのSNS</p>
+        </div>
+    </div>
+
+    <!-- サイドメニュー -->
+    <div id="side-menu-overlay" class="side-menu-overlay"></div>
+    <aside id="side-menu" class="side-menu">
+        <div class="side-menu-header">
+            <div class="side-menu-profile">
+                <div class="side-menu-avatar">👨‍🌾</div>
+                <div class="side-menu-user">
+                    <span class="side-menu-name">山田農園のガレージ ＞</span>
+                    <span class="side-menu-sub">コシヒカリ<br>🔧 農薬 0 | 🔧 作業 0</span>
+                </div>
+            </div>
+        </div>
+        <nav class="side-menu-nav">
+            <a href="#" class="side-menu-item" data-action="clip">
+                <span class="side-menu-icon">📎</span>クリップ
+            </a>
+            <a href="#" class="side-menu-item" data-action="pv-report">
+                <span class="side-menu-icon">📊</span>PVレポート
+            </a>
+            <a href="#" class="side-menu-item" data-action="my-posts">
+                <span class="side-menu-icon">✏️</span>投稿
+            </a>
+            <a href="#" class="side-menu-item" data-action="post-list">
+                <span class="side-menu-icon">📋</span>自分の投稿リスト
+            </a>
+            <a href="#" class="side-menu-item" data-action="drafts">
+                <span class="side-menu-icon">📝</span>下書き
+            </a>
+            <a href="#" class="side-menu-item" data-action="entries">
+                <span class="side-menu-icon">🎯</span>エントリー・投票管理
+            </a>
+
+            <div class="side-menu-section">コミュニケーション</div>
+            <a href="#" class="side-menu-item" data-action="footprints">
+                <span class="side-menu-icon">👣</span>足あと
+            </a>
+            <a href="#" class="side-menu-item" data-action="likes">
+                <span class="side-menu-icon">👍</span>イイね！
+            </a>
+            <a href="#" class="side-menu-item" data-action="messages">
+                <span class="side-menu-icon">✉️</span>メッセージ
+                <span class="side-menu-badge">1</span>
+            </a>
+            <a href="#" class="side-menu-item" data-action="comments">
+                <span class="side-menu-icon">💬</span>コメント管理
+            </a>
+            <a href="#" class="side-menu-item" data-action="groups">
+                <span class="side-menu-icon">👥</span>グループ
+            </a>
+            <a href="#" class="side-menu-item" data-action="qr">
+                <span class="side-menu-icon">📱</span>QRコード
+            </a>
+            <a href="#" class="side-menu-item" data-action="follow-pending">
+                <span class="side-menu-icon">👤</span>フォロー承認待ち
+            </a>
+
+            <div class="side-menu-section">見る/探す</div>
+            <a href="#" class="side-menu-item" data-action="ranking">
+                <span class="side-menu-icon">🏆</span>イイね！ランキング
+            </a>
+            <a href="#" class="side-menu-item" data-action="discover">
+                <span class="side-menu-icon">🔍</span>みん農を探す
+            </a>
+        </nav>
+    </aside>
+
+    <!-- メインアプリ -->
+    <div id="app" class="app hidden">
+        <!-- ヘッダー -->
+        <header class="header">
+            <button class="header-icon" id="btn-back" style="display:none;">
+                <span style="color:#00a8e8;">＜</span>
+            </button>
+            <button class="header-icon" id="btn-profile-header">
+                <div class="avatar-ring">👤</div>
+            </button>
+            <h1 class="header-title" id="header-title">ストリーム</h1>
+            <button class="header-icon" id="btn-notifications">
+                <span class="notification-badge">3</span>
+                🔔
+            </button>
+            <button class="header-icon" id="btn-more" style="display:none;">⋯</button>
+        </header>
+
+        <!-- メインコンテンツ -->
+        <main class="main-content">
+            <!-- ホーム画面（タイムライン） -->
+            <section id="screen-home" class="screen active">
+                <!-- タイムラインタブ（増強版） -->
+                <div class="timeline-tabs-wrapper">
+                    <div class="timeline-tabs-scroll">
+                        <button class="timeline-tab active" data-filter="follow">フォロー</button>
+                        <button class="timeline-tab" data-filter="section">部会</button>
+                        <button class="timeline-tab" data-filter="ja">JA</button>
+                        <button class="timeline-tab" data-filter="region">地域</button>
+                        <button class="timeline-tab" data-filter="crop">作物</button>
+                        <button class="timeline-tab" data-filter="all">全体</button>
+                    </div>
+                    <button class="timeline-tab-settings">⚙️</button>
+                </div>
+
+                <!-- 検索バー -->
+                <div class="search-box-inline">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" placeholder="キーワードで検索..." id="home-search-input">
+                </div>
+
+                <div class="quick-post-box" id="quick-post-trigger">
+                    <span class="quick-post-icon">📸</span>
+                    <span class="quick-post-text">いま何してる？（写真付きで投稿）</span>
+                </div>
+
+                <div class="recommend-banner" id="recommend-banner">
+                    <button class="banner-close" id="banner-close">×</button>
+                    <div class="banner-stars">★ ★ ★ ★ ★</div>
+                    <p class="banner-subtitle">Agri Compathをはじめたあなたに</p>
+                    <h3 class="banner-title">おすすめ農家</h3>
+                    <p class="banner-desc">フォローしてマイページを<br>充実させよう</p>
+                    <div class="banner-stars">★ ★ ★ ★ ★</div>
+                </div>
+
+                <div class="user-grid" id="user-grid"></div>
+
+                <!-- タイムラインフィード -->
+                <div class="timeline-feed" id="timeline-feed">
+                    <!-- サンプル投稿 1 -->
+                    <div class="timeline-post">
+                        <div class="post-header">
+                            <div class="post-avatar">👨‍🌾</div>
+                            <div class="post-user-info">
+                                <span class="post-username">田中農園</span>
+                                <span class="post-time">2分前</span>
+                            </div>
+                            <button class="post-more">•••</button>
+                        </div>
+                        <div class="post-image">
+                            <img src="https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=600" alt="">
+                        </div>
+                        <div class="post-content">
+                            <p>今日の田んぼの様子です🌾 水入れ完了！</p>
+                            <div class="post-tags">
+                                <span class="post-tag">#コシヒカリ</span>
+                                <span class="post-tag">#水稲</span>
+                                <span class="post-tag">#田植え準備</span>
+                            </div>
+                        </div>
+                        <div class="post-actions">
+                            <button class="post-action"><span>👍</span> 24</button>
+                            <button class="post-action"><span>💬</span> 3</button>
+                            <button class="post-action"><span>📎</span></button>
+                            <button class="post-action"><span>↗️</span></button>
+                        </div>
+                    </div>
+
+                    <!-- サンプル投稿 2 -->
+                    <div class="timeline-post">
+                        <div class="post-header">
+                            <div class="post-avatar">👩‍🌾</div>
+                            <div class="post-user-info">
+                                <span class="post-username">佐藤ファーム</span>
+                                <span class="post-time">15分前</span>
+                            </div>
+                            <button class="post-more">•••</button>
+                        </div>
+                        <div class="post-image">
+                            <img src="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=600" alt="">
+                        </div>
+                        <div class="post-content">
+                            <p>農薬散布しました。ベニカ水溶液使用 📋</p>
+                            <div class="post-record-badge">🧪 農薬記録</div>
+                        </div>
+                        <div class="post-actions">
+                            <button class="post-action"><span>👍</span> 12</button>
+                            <button class="post-action"><span>💬</span> 1</button>
+                            <button class="post-action"><span>📎</span></button>
+                            <button class="post-action"><span>↗️</span></button>
+                        </div>
+                    </div>
+
+                    <!-- サンプル投稿 3（収穫記録） -->
+                    <div class="timeline-post">
+                        <div class="post-header">
+                            <div class="post-avatar">👨‍🌾</div>
+                            <div class="post-user-info">
+                                <span class="post-username">山田農園</span>
+                                <span class="post-time">1時間前</span>
+                            </div>
+                            <button class="post-more">•••</button>
+                        </div>
+                        <div class="post-image">
+                            <img src="https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=600" alt="">
+                        </div>
+                        <div class="post-content">
+                            <p>収穫完了！今年は豊作です🎉</p>
+                            <div class="post-record-badge harvest">🌾 収穫記録</div>
+                            <div class="post-stats">
+                                <span>収量: 480kg/10a</span>
+                            </div>
+                        </div>
+                        <div class="post-actions">
+                            <button class="post-action liked"><span>👍</span> 56</button>
+                            <button class="post-action"><span>💬</span> 8</button>
+                            <button class="post-action"><span>📎</span></button>
+                            <button class="post-action"><span>↗️</span></button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 検索画面 -->
+            <section id="screen-search" class="screen">
+                <div class="search-screen-header">
+                    <div class="search-box-large">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" placeholder="農家、作物、農薬、品種で検索..." id="search-input">
+                    </div>
+                </div>
+
+                <div class="search-categories">
+                    <button class="search-cat-btn active">すべて</button>
+                    <button class="search-cat-btn">農家</button>
+                    <button class="search-cat-btn">作物</button>
+                    <button class="search-cat-btn">品種</button>
+                    <button class="search-cat-btn">農薬</button>
+                    <button class="search-cat-btn">肥料</button>
+                    <button class="search-cat-btn">機械</button>
+                </div>
+
+                <div class="search-section">
+                    <h3>🔥 人気の検索</h3>
+                    <div class="search-tags">
+                        <span class="search-tag">コシヒカリ</span>
+                        <span class="search-tag">トマト栽培</span>
+                        <span class="search-tag">有機農法</span>
+                        <span class="search-tag">農薬散布</span>
+                        <span class="search-tag">収穫時期</span>
+                    </div>
+                </div>
+
+                <div class="search-section">
+                    <h3>📍 地域で探す</h3>
+                    <div class="region-grid">
+                        <button class="region-btn">北海道</button>
+                        <button class="region-btn">東北</button>
+                        <button class="region-btn">関東</button>
+                        <button class="region-btn">中部</button>
+                        <button class="region-btn">近畿</button>
+                        <button class="region-btn">中国</button>
+                        <button class="region-btn">四国</button>
+                        <button class="region-btn">九州</button>
+                    </div>
+                </div>
+
+                <div class="search-section">
+                    <h3>🌾 作物カテゴリ</h3>
+                    <div class="crop-category-grid">
+                        <div class="crop-cat-item">
+                            <span class="crop-cat-icon">🌾</span>
+                            <span>水稲</span>
+                        </div>
+                        <div class="crop-cat-item">
+                            <span class="crop-cat-icon">🥬</span>
+                            <span>野菜</span>
+                        </div>
+                        <div class="crop-cat-item">
+                            <span class="crop-cat-icon">🍎</span>
+                            <span>果樹</span>
+                        </div>
+                        <div class="crop-cat-item">
+                            <span class="crop-cat-icon">🌸</span>
+                            <span>花卉</span>
+                        </div>
+                        <div class="crop-cat-item">
+                            <span class="crop-cat-icon">🌿</span>
+                            <span>茶</span>
+                        </div>
+                        <div class="crop-cat-item">
+                            <span class="crop-cat-icon">🥜</span>
+                            <span>豆類</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- マイページ画面 -->
+            <section id="screen-mypage" class="screen">
+                <div class="mypage-header">
+                    <div class="mypage-cover">
+                        <img src="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=800" alt="カバー">
+                    </div>
+                    <div class="mypage-avatar">👨‍🌾</div>
+                    <div class="mypage-info">
+                        <h2 id="my-name">山田農園</h2>
+                        <p id="my-location">📍 新潟県魚沼市</p>
+                    </div>
+                    <div class="mypage-stats">
+                        <div class="stat-item"><span class="stat-num">12</span><span class="stat-label">投稿</span></div>
+                        <div class="stat-item"><span class="stat-num">48</span><span class="stat-label">フォロワー</span>
+                        </div>
+                        <div class="stat-item"><span class="stat-num">23</span><span class="stat-label">フォロー</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mypage-section">
+                    <div class="section-header">
+                        <h3>🌾 マイ作物</h3>
+                        <button class="btn-add-small" id="btn-add-crop">+ 追加</button>
+                    </div>
+                    <div class="crop-cards" id="my-crops"></div>
+                </div>
+
+                <div class="mypage-section">
+                    <div class="section-header">
+                        <h3>🚜 マイガレージ</h3>
+                        <button class="btn-add-small" id="btn-add-equipment">+ 追加</button>
+                    </div>
+                    <div class="equipment-list" id="my-equipment"></div>
+                </div>
+
+                <div class="mypage-section">
+                    <h3>📷 投稿</h3>
+                    <div class="my-posts-grid" id="my-posts"></div>
+                </div>
+            </section>
+
+            <!-- 作物別画面 -->
+            <section id="screen-crops" class="screen">
+                <div class="category-header">
+                    <span>全作物</span>
+                    <button class="refresh-btn">🔄</button>
+                </div>
+
+                <!-- 五十音フィルター -->
+                <div class="alphabet-filter">
+                    <button class="alpha-btn active" data-filter="all">英数字</button>
+                    <button class="alpha-btn" data-filter="a">ア行</button>
+                    <button class="alpha-btn" data-filter="ka">カ行</button>
+                    <button class="alpha-btn" data-filter="sa">サ行</button>
+                    <button class="alpha-btn" data-filter="ta">タ行</button>
+                    <button class="alpha-btn" data-filter="na">ナ行</button>
+                    <button class="alpha-btn" data-filter="ha">ハ行</button>
+                </div>
+
+                <div class="alpha-section-title">主要品種</div>
+
+                <!-- 品種グリッド -->
+                <div class="variety-grid" id="variety-grid"></div>
+            </section>
+
+            <!-- 品種詳細画面 -->
+            <section id="screen-variety-detail" class="screen">
+                <div class="variety-detail-tabs">
+                    <button class="vd-tab active" data-tab="top">
+                        <span class="vd-tab-icon">🏠</span>
+                        <span>トップ</span>
+                    </button>
+                    <button class="vd-tab" data-tab="ranking">
+                        <span class="vd-tab-icon">🏆</span>
+                        <span>ランキング</span>
+                        <span class="vd-tab-count">848</span>
+                    </button>
+                    <button class="vd-tab" data-tab="growers">
+                        <span class="vd-tab-icon">👨‍🌾</span>
+                        <span>栽培者</span>
+                        <span class="vd-tab-count">12</span>
+                    </button>
+                    <button class="vd-tab" data-tab="pesticides">
+                        <span class="vd-tab-icon">💊</span>
+                        <span>農薬</span>
+                        <span class="vd-tab-count">110</span>
+                    </button>
+                    <button class="vd-tab" data-tab="journal">
+                        <span class="vd-tab-icon">📔</span>
+                        <span>作業日誌</span>
+                        <span class="vd-tab-count">27</span>
+                    </button>
+                    <button class="vd-tab" data-tab="reviews">
+                        <span class="vd-tab-icon">⭐</span>
+                        <span>レビュー</span>
+                    </button>
+                </div>
+
+                <!-- 品種トップ -->
+                <div class="vd-content active" id="vd-top">
+                    <div class="variety-hero" id="variety-hero">
+                        <img src="https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=800" alt="">
+                        <div class="variety-hero-overlay">
+                            <span class="variety-hero-author">田中農園</span>
+                        </div>
+                    </div>
+
+                    <div class="variety-section">
+                        <h3>人気の農薬</h3>
+                        <div class="empty-message">該当する投稿はありません</div>
+                    </div>
+
+                    <div class="variety-section">
+                        <h3 id="variety-attention-title">注目のコシヒカリ</h3>
+                        <div class="attention-grid" id="attention-grid"></div>
+                    </div>
+                </div>
+
+                <!-- 農薬レビュー -->
+                <div class="vd-content" id="vd-pesticides">
+                    <div class="review-search-link">
+                        <span id="variety-search-title">コシヒカリの全農薬を検索</span>
+                        <span>＞</span>
+                    </div>
+                    <div class="pesticide-reviews" id="pesticide-reviews"></div>
+                </div>
+
+                <!-- 作業日誌 -->
+                <div class="vd-content" id="vd-journal">
+                    <div class="journal-list" id="journal-list"></div>
+                </div>
+            </section>
+
+            <!-- カテゴリ選択画面 -->
+            <section id="screen-category-select" class="screen">
+                <div class="category-list" id="category-list"></div>
+            </section>
+
+            <!-- サブカテゴリ選択画面 -->
+            <section id="screen-subcategory-select" class="screen">
+                <div class="subcategory-search-all" id="subcategory-search-all"></div>
+                <div class="subcategory-list" id="subcategory-list"></div>
+            </section>
+
+            <!-- レビュー詳細画面 -->
+            <section id="screen-review-detail" class="screen">
+                <div class="review-detail-images" id="review-detail-images">
+                    <img src="https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600" alt="">
+                </div>
+
+                <div class="review-detail-content">
+                    <h2 class="review-detail-title" id="review-detail-title">スタークル粒剤</h2>
+
+                    <div class="review-detail-field">
+                        <label>購入価格</label>
+                        <div class="review-detail-value" id="review-detail-price">3,500 円</div>
+                    </div>
+
+                    <div class="review-detail-field">
+                        <label>入手ルート</label>
+                        <div class="review-detail-value" id="review-detail-source">JA購入</div>
+                    </div>
+
+                    <div class="review-detail-author">
+                        <h4>この記事を書いたユーザー</h4>
+                        <div class="author-card" id="author-card">
+                            <img class="author-avatar" src="https://via.placeholder.com/50" alt="">
+                            <div class="author-info">
+                                <span class="author-name">田中農園</span>
+                                <p class="author-bio">いろいろとアップしていきますので、よろしくお願い致します。基本ノーマルで純正部品とかの取付が多いですが、自分でできる...</p>
+                            </div>
+                            <button class="btn-follow-author">👤+ フォロー</button>
+                        </div>
+                    </div>
+
+                    <div class="review-detail-field">
+                        <label>カテゴリ</label>
+                        <div class="review-detail-breadcrumb" id="review-detail-breadcrumb">農薬 ＞ 殺虫剤</div>
+                    </div>
+
+                    <!-- コメントセクション -->
+                    <div class="comment-section">
+                        <div class="comment-mascot">
+                            <span class="mascot-icon">🌾</span>
+                            <div class="mascot-bubble">気軽に質問やコメントをしてみよう！</div>
+                        </div>
+                        <button class="btn-write-comment" id="btn-write-comment">コメントを書く ✏️</button>
+                        <p class="comment-example">例：最新モデルを購入検討中なので、<br>とても参考になりました！</p>
+                    </div>
+
+                    <!-- おすすめ記事 -->
+                    <div class="recommended-section">
+                        <h4>おすすめ記事</h4>
+                        <div class="recommended-list" id="recommended-list"></div>
+                    </div>
+                </div>
+
+                <!-- 下部アクションバー -->
+                <div class="review-action-bar">
+                    <button class="review-action" data-action="like">
+                        <span>👍</span>
+                        <span>イイね！</span>
+                    </button>
+                    <button class="review-action" data-action="comment">
+                        <span>💬</span>
+                        <span>コメント</span>
+                    </button>
+                    <button class="review-action" data-action="clip">
+                        <span>📎</span>
+                        <span>クリップ</span>
+                    </button>
+                    <button class="review-action" data-action="share">
+                        <span>📤</span>
+                        <span>シェア</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 農薬・肥料レビュー画面（パーツレビュー相当） -->
+            <section id="screen-records" class="screen">
+                <!-- パーツレビュー/整備手帳風タブ -->
+                <div class="review-main-tabs">
+                    <button class="review-main-tab active" data-type="review">農薬レビュー</button>
+                    <button class="review-main-tab" data-type="journal">作業日誌</button>
+                </div>
+
+                <!-- フィルター -->
+                <div class="review-filters">
+                    <div class="filter-tags">
+                        <button class="filter-tag" id="btn-open-category">
+                            <span class="filter-add">＋</span>
+                            水稲/コシヒカリ
+                            <span class="filter-remove">×</span>
+                        </button>
+                        <span class="filter-count">(15)</span>
+                        <button class="filter-clear">×</button>
+                    </div>
+                    <div class="filter-tags">
+                        <button class="filter-tag category" id="btn-category-filter">
+                            <span class="filter-add">＋</span>
+                            カテゴリで絞る
+                        </button>
+                    </div>
+                    <div class="keyword-search">
+                        <input type="text" placeholder="キーワードで絞る" id="review-keyword">
+                        <button class="search-history">保存条件・履歴</button>
+                    </div>
+                </div>
+
+                <!-- ソート・表示切替 -->
+                <div class="review-controls">
+                    <button class="btn-save-condition">🔖 条件を保存する</button>
+                    <div class="sort-controls">
+                        <select id="review-sort">
+                            <option value="new">新着順</option>
+                            <option value="popular">人気順</option>
+                            <option value="rating">評価順</option>
+                        </select>
+                        <button class="view-toggle" id="view-toggle">⊞</button>
+                    </div>
+                </div>
+
+                <!-- レビューリスト -->
+                <div class="review-list" id="review-list"></div>
+
+                <!-- 作業日誌リスト -->
+                <div class="journal-full-list" id="journal-full-list" style="display:none;"></div>
+
+                <!-- CSV出力ボタン -->
+                <button class="btn-export-float" id="btn-export-csv">📥 CSV出力</button>
+
+                <!-- CSV出力パネル -->
+                <div class="export-panel" id="export-panel">
+                    <h4>CSV出力設定</h4>
+                    <div class="form-group">
+                        <label>出力形式</label>
+                        <select id="export-format">
+                            <option value="standard">標準形式</option>
+                            <option value="ja-format1">JA標準（様式1）</option>
+                            <option value="ja-format2">JA標準（様式2）</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>開始日</label>
+                            <input type="date" id="export-start">
+                        </div>
+                        <div class="form-group">
+                            <label>終了日</label>
+                            <input type="date" id="export-end">
+                        </div>
+                    </div>
+                    <button class="btn-primary" id="btn-download-csv">ダウンロード</button>
+                </div>
+            </section>
+
+            <!-- 投稿作成画面 -->
+            <section id="screen-post" class="screen">
+                <div class="post-tabs">
+                    <button class="post-tab active" data-type="photo">📷 写真</button>
+                    <button class="post-tab" data-type="pesticide">💊 農薬</button>
+                    <button class="post-tab" data-type="fertilizer">🌱 肥料</button>
+                </div>
+
+                <form id="form-photo" class="post-form active">
+                    <div class="photo-upload-area" id="photo-upload-area">
+                        <input type="file" id="photo-input" accept="image/*" required>
+                        <div class="upload-placeholder" id="upload-placeholder">
+                            <span class="upload-icon">📷</span>
+                            <span>タップして写真を選択</span>
+                        </div>
+                        <img id="photo-preview" class="photo-preview hidden">
+                    </div>
+                    <div class="form-group">
+                        <textarea id="photo-comment" placeholder="いま何してる？ 農作業の様子を共有しよう！" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <input type="text" id="photo-tags" placeholder="#タグを追加 #田植え #収穫">
+                    </div>
+                    <button type="submit" class="btn-submit">投稿する</button>
+                </form>
+
+                <form id="form-pesticide" class="post-form">
+                    <div class="form-note">※JA提出用トレーサビリティ記録</div>
+                    <div class="photo-upload-area" id="pest-photo-area">
+                        <input type="file" id="pest-photo-input" accept="image/*" required>
+                        <div class="upload-placeholder">
+                            <span class="upload-icon">📷</span>
+                            <span>散布の様子を撮影</span>
+                        </div>
+                        <img id="pest-photo-preview" class="photo-preview hidden">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>散布日時</label><input type="datetime-local" id="pest-datetime"
+                                required></div>
+                        <div class="form-group"><label>作業者</label><input type="text" id="pest-worker"
+                                placeholder="山田太郎"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>作物名</label><input type="text" id="pest-crop" placeholder="水稲"
+                                required></div>
+                        <div class="form-group"><label>圃場名</label><input type="text" id="pest-field" placeholder="本田1号"
+                                required></div>
+                    </div>
+                    <div class="form-group"><label>農薬名</label><input type="text" id="pest-name" placeholder="スタークル粒剤"
+                            required></div>
+
+                    <!-- 新追加：購入価格・入手ルート -->
+                    <div class="form-row">
+                        <div class="form-group"><label>購入価格</label><input type="number" id="pest-price"
+                                placeholder="3500"></div>
+                        <div class="form-group">
+                            <label>入手ルート</label>
+                            <select id="pest-source">
+                                <option value="">選択</option>
+                                <option value="JA購入">JA購入</option>
+                                <option value="ネットショッピング">ネットショッピング</option>
+                                <option value="ホームセンター">ホームセンター</option>
+                                <option value="農協店舗">農協店舗</option>
+                                <option value="直販">直販</option>
+                                <option value="その他">その他</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row triple">
+                        <div class="form-group"><label>希釈倍率</label><input type="text" id="pest-dilution"
+                                placeholder="1000倍"></div>
+                        <div class="form-group"><label>散布量</label><input type="text" id="pest-amount"
+                                placeholder="100L/10a"></div>
+                        <div class="form-group"><label>面積</label><input type="text" id="pest-area" placeholder="30a">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>対象病害虫</label><input type="text" id="pest-target"
+                                placeholder="ウンカ類"></div>
+                        <div class="form-group"><label>収穫前日数</label><input type="text" id="pest-preharvest"
+                                placeholder="14日"></div>
+                    </div>
+
+                    <!-- カテゴリ選択 -->
+                    <div class="form-group">
+                        <label>カテゴリ</label>
+                        <button type="button" class="btn-select-category" id="btn-pest-category">カテゴリを選択 ＞</button>
+                        <input type="hidden" id="pest-category" value="">
+                    </div>
+
+                    <div class="form-group"><label>メモ・レビュー</label><textarea id="pest-review" placeholder="効果や気づいたこと..."
+                            rows="2"></textarea></div>
+                    <button type="submit" class="btn-submit">記録を投稿</button>
+                </form>
+
+                <form id="form-fertilizer" class="post-form">
+                    <div class="form-note">※JA提出用トレーサビリティ記録</div>
+                    <div class="photo-upload-area" id="fert-photo-area">
+                        <input type="file" id="fert-photo-input" accept="image/*" required>
+                        <div class="upload-placeholder">
+                            <span class="upload-icon">📷</span>
+                            <span>施肥の様子を撮影</span>
+                        </div>
+                        <img id="fert-photo-preview" class="photo-preview hidden">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>施肥日時</label><input type="datetime-local" id="fert-datetime"
+                                required></div>
+                        <div class="form-group"><label>作業者</label><input type="text" id="fert-worker"
+                                placeholder="山田太郎"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>作物名</label><input type="text" id="fert-crop" placeholder="水稲"
+                                required></div>
+                        <div class="form-group"><label>圃場名</label><input type="text" id="fert-field" placeholder="本田1号"
+                                required></div>
+                    </div>
+                    <div class="form-group"><label>肥料名</label><input type="text" id="fert-name" placeholder="硫安"
+                            required></div>
+
+                    <!-- 新追加：購入価格・入手ルート -->
+                    <div class="form-row">
+                        <div class="form-group"><label>購入価格</label><input type="number" id="fert-price"
+                                placeholder="2000"></div>
+                        <div class="form-group">
+                            <label>入手ルート</label>
+                            <select id="fert-source">
+                                <option value="">選択</option>
+                                <option value="JA購入">JA購入</option>
+                                <option value="ネットショッピング">ネットショッピング</option>
+                                <option value="ホームセンター">ホームセンター</option>
+                                <option value="農協店舗">農協店舗</option>
+                                <option value="直販">直販</option>
+                                <option value="その他">その他</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row triple">
+                        <div class="form-group"><label>施肥量</label><input type="text" id="fert-amount"
+                                placeholder="20kg/10a"></div>
+                        <div class="form-group"><label>面積</label><input type="text" id="fert-area" placeholder="30a">
+                        </div>
+                        <div class="form-group">
+                            <label>施肥方法</label>
+                            <select id="fert-method">
+                                <option value="">選択</option>
+                                <option value="基肥">基肥</option>
+                                <option value="追肥">追肥</option>
+                                <option value="穂肥">穂肥</option>
+                                <option value="葉面散布">葉面散布</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group"><label>成分量（N-P-K）</label><input type="text" id="fert-npk"
+                            placeholder="10-8-8"></div>
+                    <div class="form-group"><label>メモ・レビュー</label><textarea id="fert-review" placeholder="効果や気づいたこと..."
+                            rows="2"></textarea></div>
+                    <button type="submit" class="btn-submit">記録を投稿</button>
+                </form>
+            </section>
+
+            <!-- クリップ画面 -->
+            <section id="screen-clip" class="screen">
+                <div class="clip-header">
+                    <h3>📎 クリップした記事</h3>
+                </div>
+                <div class="clip-list" id="clip-list">
+                    <p class="empty-message">クリップした記事はありません</p>
+                </div>
+            </section>
+
+            <!-- メッセージ画面 -->
+            <section id="screen-messages" class="screen">
+                <div class="messages-header">
+                    <h3>✉️ メッセージ</h3>
+                </div>
+                <div class="messages-list" id="messages-list">
+                    <div class="message-item">
+                        <div class="message-avatar">👨‍🌾</div>
+                        <div class="message-content">
+                            <div class="message-sender">田中農園</div>
+                            <div class="message-preview">コシヒカリの栽培について質問があります...</div>
+                            <div class="message-time">2時間前</div>
+                        </div>
+                        <span class="message-unread"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 足あと画面 -->
+            <section id="screen-footprints" class="screen">
+                <div class="footprints-header">
+                    <h3>👣 足あと</h3>
+                </div>
+                <div class="footprints-list" id="footprints-list">
+                    <div class="footprint-item">
+                        <div class="footprint-avatar">👩‍🌾</div>
+                        <div class="footprint-info">
+                            <div class="footprint-name">山本ファーム</div>
+                            <div class="footprint-time">今日 14:30</div>
+                        </div>
+                    </div>
+                    <div class="footprint-item">
+                        <div class="footprint-avatar">👨‍🌾</div>
+                        <div class="footprint-info">
+                            <div class="footprint-name">佐藤農場</div>
+                            <div class="footprint-time">今日 12:15</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- グループ画面 -->
+            <section id="screen-groups" class="screen">
+                <div class="groups-header">
+                    <h3>👥 グループ</h3>
+                    <button class="btn-add-small" id="btn-create-group">+ 作成</button>
+                </div>
+                <div class="groups-list" id="groups-list">
+                    <div class="group-item">
+                        <div class="group-icon">🌾</div>
+                        <div class="group-info">
+                            <div class="group-name">コシヒカリ愛好会</div>
+                            <div class="group-members">メンバー 128人</div>
+                        </div>
+                    </div>
+                    <div class="group-item">
+                        <div class="group-icon">🍎</div>
+                        <div class="group-info">
+                            <div class="group-name">りんご農家の会</div>
+                            <div class="group-members">メンバー 56人</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 整備手帳入力画面（みんカラ風） -->
+            <section id="screen-maintenance" class="screen">
+                <div class="maintenance-header">
+                    <span>整備情報の入力</span>
+                    <button class="btn-submit-top" id="btn-maintenance-submit">投稿</button>
+                </div>
+
+                <div class="maintenance-form">
+                    <!-- 作物選択 -->
+                    <button class="maintenance-crop-select" id="maintenance-crop-btn">
+                        <span>水稲 - コシヒカリ</span>
+                        <span class="arrow">＞</span>
+                    </button>
+
+                    <!-- 記事タイトル -->
+                    <div class="maintenance-field">
+                        <label>記事タイトル <span class="required">必須</span> <span class="char-count">最大50文字</span></label>
+                        <input type="text" id="maintenance-title" placeholder="農薬散布作業の記録">
+                    </div>
+
+                    <!-- 作業工程 -->
+                    <div class="maintenance-section">
+                        <h4>作業工程 <span class="sub-note">（最大25工程）</span></h4>
+                        <button class="btn-add-video">⊕ 動画（YouTubeURL）を入力</button>
+
+                        <div class="bulk-image-upload">
+                            <span class="upload-icon">🖼️</span>
+                            <span>画像を一括追加する <span class="sub-note">（最大25枚）</span></span>
+                        </div>
+                        <div class="bulk-actions">≡ 並び替え・削除</div>
+
+                        <!-- 工程リスト -->
+                        <div class="process-list" id="process-list">
+                            <div class="process-item">
+                                <div class="process-number">1 <span class="required">必須</span></div>
+                                <div class="process-content">
+                                    <div class="process-image-upload">
+                                        <span>🖼️</span>
+                                        <span>タイトル画像を追加する</span>
+                                    </div>
+                                    <textarea placeholder="何をしたかの概要・対象となる型式やグレード・使用した工具などを入力してください。"></textarea>
+                                </div>
+                            </div>
+                            <div class="process-item">
+                                <div class="process-number">2 <span class="optional">任意</span></div>
+                                <div class="process-content">
+                                    <div class="process-image-upload">
+                                        <span>🖼️</span>
+                                        <span>画像を追加する</span>
+                                    </div>
+                                    <textarea placeholder="作業手順・作業のコツ・注意点などを入力してください。"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn-add-process" id="btn-add-process">⊕ 作業工程を追加する</button>
+                    </div>
+
+                    <!-- 整備カテゴリ -->
+                    <div class="maintenance-field">
+                        <label>整備カテゴリ <span class="required">必須</span></label>
+                        <button class="maintenance-select-btn" id="maintenance-category-btn">
+                            <span>整備カテゴリを選択</span>
+                            <span class="arrow">＞</span>
+                        </button>
+                    </div>
+
+                    <!-- 関連記事 -->
+                    <div class="maintenance-field">
+                        <label>関連記事 <span class="optional">任意</span></label>
+                        <input type="url" id="maintenance-related" placeholder="関連情報のURLを入力">
+                    </div>
+
+                    <!-- ハッシュタグ -->
+                    <div class="maintenance-field">
+                        <label>ハッシュタグ <span class="optional">任意</span> <span class="char-count">0/5</span></label>
+                        <button class="maintenance-select-btn">
+                            <span>ハッシュタグを入力（最大5個）</span>
+                            <span class="arrow">＞</span>
+                        </button>
+                    </div>
+
+                    <!-- 整備目的 -->
+                    <div class="maintenance-field">
+                        <label>整備目的 <span class="optional">任意</span></label>
+                        <div class="radio-group">
+                            <label class="radio-item"><input type="radio" name="purpose" value="repair" checked>
+                                修理・故障・メンテナンス</label>
+                            <label class="radio-item"><input type="radio" name="purpose" value="custom">
+                                チューニング・カスタム</label>
+                        </div>
+                    </div>
+
+                    <!-- 作業 -->
+                    <div class="maintenance-field">
+                        <label>作業 <span class="optional">任意</span></label>
+                        <div class="radio-group">
+                            <label class="radio-item"><input type="radio" name="work-type" value="diy" checked>
+                                DIY</label>
+                            <label class="radio-item"><input type="radio" name="work-type" value="shop"> ショップ作業</label>
+                        </div>
+                    </div>
+
+                    <!-- 難易度 -->
+                    <div class="maintenance-field">
+                        <label>難易度 <span class="optional">任意</span></label>
+                        <div class="difficulty-selector" id="difficulty-selector">
+                            <button class="difficulty-btn active" data-level="1">🔧</button>
+                            <button class="difficulty-btn" data-level="2">🔧</button>
+                            <button class="difficulty-btn" data-level="3">🔧</button>
+                            <span class="difficulty-label">初級</span>
+                        </div>
+                    </div>
+
+                    <!-- 作業時間 -->
+                    <div class="maintenance-field">
+                        <label>作業時間 <span class="optional">任意</span></label>
+                        <div class="time-selector" id="time-selector">
+                            <button class="time-btn active" data-time="30">30分</button>
+                            <button class="time-btn" data-time="60">1時間</button>
+                            <button class="time-btn" data-time="180">3時間</button>
+                            <button class="time-btn" data-time="360">6時間</button>
+                            <button class="time-btn" data-time="720">12時間</button>
+                            <button class="time-btn" data-time="more">more</button>
+                            <span class="time-label">30分以内</span>
+                        </div>
+                    </div>
+
+                    <!-- 作業日 -->
+                    <div class="maintenance-field">
+                        <label>作業日 <span class="optional">任意</span></label>
+                        <input type="date" id="maintenance-date" value="2026-02-07">
+                    </div>
+
+                    <!-- 注意事項 -->
+                    <div class="maintenance-notice">
+                        <p>投稿における注意</p>
+                        <ul>
+                            <li>プライバシーにかかわる投稿や著作権を侵害する画像等は投稿禁止です。</li>
+                            <li>その他利用規約と投稿ガイドラインの遵守をお願いします。</li>
+                            <li>投稿内容はAgri Compath以外にも掲載されることがありますが、Agri Compath以外での掲載を保証するものではありません。</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 燃費記録画面 -->
+            <section id="screen-fuel" class="screen">
+                <div class="fuel-header">
+                    <span>燃費記録</span>
+                </div>
+                <div class="fuel-form">
+                    <div class="form-group"><label>給油日</label><input type="date" id="fuel-date"></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>走行距離</label><input type="number" id="fuel-distance"
+                                placeholder="100"> km</div>
+                        <div class="form-group"><label>給油量</label><input type="number" id="fuel-amount"
+                                placeholder="50"> L</div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>単価</label><input type="number" id="fuel-price" placeholder="160">
+                            円</div>
+                        <div class="form-group"><label>合計金額</label><input type="number" id="fuel-total"
+                                placeholder="8000"> 円</div>
+                    </div>
+                    <div class="form-group"><label>メモ</label><textarea id="fuel-memo" placeholder="給油時のメモ"></textarea>
+                    </div>
+                    <button class="btn-submit">記録する</button>
+                </div>
+            </section>
+
+            <!-- ブログ投稿画面 -->
+            <section id="screen-blog" class="screen">
+                <div class="blog-header">
+                    <span>ブログ投稿</span>
+                    <button class="btn-submit-top">投稿</button>
+                </div>
+                <div class="blog-form">
+                    <div class="form-group"><label>タイトル</label><input type="text" id="blog-title" placeholder="記事タイトル">
+                    </div>
+                    <div class="form-group"><label>カテゴリ</label>
+                        <select id="blog-category">
+                            <option>栽培日記</option>
+                            <option>農機具レビュー</option>
+                            <option>農業技術</option>
+                            <option>日常</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>本文</label><textarea id="blog-content" rows="10"
+                            placeholder="記事を書く..."></textarea></div>
+                    <button class="btn-submit">投稿する</button>
+                </div>
+            </section>
+
+            <!-- 何シテル？画面 -->
+            <section id="screen-whatsup" class="screen">
+                <div class="whatsup-header">
+                    <span>何シテル？</span>
+                    <button class="btn-submit-top">投稿</button>
+                </div>
+                <div class="whatsup-form">
+                    <textarea id="whatsup-text" rows="4" placeholder="いま何してる？"></textarea>
+                    <div class="whatsup-options">
+                        <button class="whatsup-option">📷 写真</button>
+                        <button class="whatsup-option">📍 位置情報</button>
+                        <button class="whatsup-option">😊 気分</button>
+                    </div>
+                    <button class="btn-submit">投稿する</button>
+                </div>
+            </section>
+
+            <!-- パーツ情報入力画面（みんカラ風） -->
+            <section id="screen-parts-info" class="screen">
+                <div class="form-screen-header">
+                    <button class="btn-close-screen">✕</button>
+                    <span>パーツ情報の入力</span>
+                    <button class="btn-submit-top">投稿</button>
+                </div>
+                <div class="form-body">
+                    <!-- YouTube URL -->
+                    <div class="form-field">
+                        <label>動画URL</label>
+                        <textarea placeholder="例) https://www.youtube.com/watch?v=kTh5yKyoXTl" rows="3"></textarea>
+                    </div>
+
+                    <!-- 写真追加 -->
+                    <button class="btn-add-photo-dashed">
+                        <span>⊕</span> 写真を追加
+                    </button>
+
+                    <!-- ハッシュタグ -->
+                    <div class="form-field">
+                        <label>ハッシュタグ</label>
+                        <div class="input-with-btn">
+                            <input type="text" placeholder="タグを入力">
+                            <button class="btn-add-inline">追加</button>
+                        </div>
+                    </div>
+
+                    <!-- 入手ルート -->
+                    <div class="form-field">
+                        <label>入手ルート</label>
+                        <div class="select-wrapper">
+                            <select>
+                                <option>入手ルートを選ぶ</option>
+                                <option>JA（農協）</option>
+                                <option>ホームセンター</option>
+                                <option>通販（Amazon）</option>
+                                <option>通販（楽天）</option>
+                                <option>専門店</option>
+                                <option>メーカー直販</option>
+                                <option>中古購入</option>
+                                <option>譲り受け</option>
+                                <option>その他</option>
+                            </select>
+                            <span class="select-arrow">▼</span>
+                        </div>
+                    </div>
+
+                    <!-- 価格 -->
+                    <div class="price-row">
+                        <div class="price-field">
+                            <label>購入価格</label>
+                            <div class="price-input">
+                                <input type="number" placeholder="例) 12800">
+                                <span class="unit">円</span>
+                            </div>
+                        </div>
+                        <div class="price-field">
+                            <label>定価</label>
+                            <div class="price-input">
+                                <input type="number" placeholder="例) 15000">
+                                <span class="unit">円</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 関連記事 -->
+                    <div class="form-field">
+                        <label>関連記事</label>
+                        <button class="btn-add-photo-dashed">
+                            <span>⊕</span> 関連する記事を追加
+                        </button>
+                    </div>
+
+                    <!-- 注意事項 -->
+                    <div class="form-notice">
+                        <p>投稿における注意</p>
+                        <ul>
+                            <li>プライバシーにかかわる投稿や著作権を侵害する画像等は投稿禁止です。</li>
+                            <li>その他<a href="#">利用規約</a>と<a href="#">投稿ガイドライン</a>の遵守をお願いします。</li>
+                            <li>投稿内容はAgri Compath以外（弊社やヤフーグループが運営するサービス上など）にも掲載されることがありますが、Agri
+                                Compath以外での掲載を保証するものではありません。</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="form-bottom-bar">
+                    <button class="bottom-bar-btn">📷</button>
+                    <button class="bottom-bar-btn">⚙️</button>
+                </div>
+            </section>
+
+            <!-- アルバム編集画面 -->
+            <section id="screen-album-edit" class="screen">
+                <div class="form-screen-header">
+                    <button class="btn-close-screen">✕</button>
+                    <span>アルバム編集</span>
+                    <button class="btn-submit-top" style="visibility:hidden;"></button>
+                </div>
+                <div class="form-body">
+                    <!-- タイトル -->
+                    <div class="form-field">
+                        <label class="field-label-lg">タイトル（必須）</label>
+                        <input type="text" placeholder="50文字以内">
+                    </div>
+
+                    <!-- コメント -->
+                    <div class="form-field">
+                        <label class="field-label-lg">コメント（必須）</label>
+                        <textarea rows="4" placeholder=""></textarea>
+                    </div>
+
+                    <!-- タグ -->
+                    <div class="form-field form-field-border">
+                        <span>タグ</span>
+                        <span class="arrow">＞</span>
+                    </div>
+
+                    <!-- 作物・品種 -->
+                    <div class="form-field form-field-border">
+                        <div>
+                            <span>作物メーカー／</span><br>
+                            <span>作物モデル</span>
+                        </div>
+                        <span class="arrow">＞</span>
+                    </div>
+
+                    <!-- トグル設定 -->
+                    <div class="toggle-field">
+                        <div>
+                            <span>カメラ情報</span>
+                            <span class="note">※1</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-field">
+                        <div>
+                            <span>位置情報</span>
+                            <span class="note">※1</span>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+
+                    <p class="note-text">※1 写真に「カメラ情報」「位置情報」が含まれている場合は取り込むことが出来ます。取り込んだ情報は公開されますのでご注意下さい。</p>
+
+                    <button class="btn-primary-full">保存して写真を選択</button>
+
+                    <!-- 注意事項 -->
+                    <div class="form-notice">
+                        <p>投稿における注意</p>
+                        <ul>
+                            <li>プライバシーにかかわる投稿や著作権を侵害する画像等は投稿禁止です。</li>
+                            <li>その他<a href="#">利用規約</a>と<a href="#">投稿ガイドライン</a>の遵守をお願いします。</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ガレージ（作物プロフィール）画面 -->
+            <section id="screen-garage" class="screen">
+                <div class="garage-header">
+                    <button class="btn-back">＜</button>
+                    <div class="garage-title-wrap">
+                        <span class="garage-title">ガレージ (1/8台)</span>
+                        <span class="dropdown-arrow">▼</span>
+                    </div>
+                    <button class="btn-mail">✉️</button>
+                    <button class="btn-more-dots">•••</button>
+                </div>
+
+                <!-- ユーザー情報 -->
+                <div class="garage-user-bar">
+                    <div class="garage-user-avatar">👨‍🌾</div>
+                    <span class="garage-username">やっぴー</span>
+                    <button class="btn-follow-sm">👤+ フォロー</button>
+                </div>
+
+                <!-- 所有ステータス -->
+                <div class="ownership-badge">現在所有 (メイン)</div>
+
+                <!-- メイン写真 -->
+                <div class="garage-main-photo">
+                    <img src="https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=600" alt="">
+                    <div class="photo-count-badge">528 ＞</div>
+                    <div class="photo-actions">
+                        <button class="photo-action-btn">📎</button>
+                        <button class="photo-action-btn liked">👍</button>
+                    </div>
+                </div>
+
+                <!-- サムネイルギャラリー -->
+                <div class="garage-thumbnails">
+                    <img src="https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=100" alt="">
+                    <img src="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?w=100" alt="">
+                    <img src="https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?w=100" alt="">
+                    <img src="https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=100" alt="">
+                    <img src="https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=100" alt="">
+                </div>
+
+                <!-- アクションリンク -->
+                <div class="garage-links">
+                    <a href="#" class="garage-link">コメント (0)</a>
+                    <a href="#" class="garage-link active">愛車アルバムを見る</a>
+                </div>
+
+                <!-- 作物情報 -->
+                <div class="garage-crop-info">
+                    <h2 class="crop-title">コシヒカリ Premium</h2>
+                    <p class="crop-desc">コシヒカリとの生活、7年目に入ります (*´v`*)!!</p>
+                    <button class="btn-expand">開く ▽</button>
+
+                    <div class="crop-specs">
+                        <div class="spec-row">
+                            <span class="spec-label">品種</span>
+                            <span class="spec-value">水稲系</span>
+                        </div>
+                        <div class="spec-row">
+                            <span class="spec-label">グレード</span>
+                            <span class="spec-value">エレガンス "G's"(有機_2.0)</span>
+                        </div>
+                    </div>
+
+                    <p class="comment-disabled">ユーザーの設定によりコメントできません。</p>
+                </div>
+            </section>
+
+            <!-- ブログ投稿画面（強化版） -->
+            <section id="screen-blog-enhanced" class="screen">
+                <div class="form-screen-header">
+                    <button class="btn-close-screen">✕</button>
+                    <div class="date-picker-btn">
+                        <span>2026年2月7日(土)</span>
+                        <span class="dropdown-arrow">▼</span>
+                    </div>
+                    <button class="btn-submit-top">投稿</button>
+                </div>
+                <div class="form-body">
+                    <!-- タイトル画像 -->
+                    <button class="title-image-select">
+                        <span class="title-image-icon">🖼️</span>
+                        <span>タイトル画像を選択</span>
+                    </button>
+
+                    <!-- タイトル -->
+                    <div class="form-field">
+                        <input type="text" placeholder="タイトル（必須、100文字まで）" class="input-large">
+                    </div>
+
+                    <!-- ハッシュタグ -->
+                    <div class="hashtag-box">
+                        <span>ハッシュタグ（5個まで）</span>
+                    </div>
+
+                    <!-- 本文 -->
+                    <div class="form-field">
+                        <label class="field-label-sm">本文（必須）</label>
+                        <textarea rows="15" placeholder=""></textarea>
+                    </div>
+
+                    <!-- 注意事項 -->
+                    <div class="form-notice">
+                        <p>投稿における注意</p>
+                        <ul>
+                            <li>プライバシーにかかわる投稿や著作権を侵害する画像等は投稿禁止です。</li>
+                            <li>その他<a href="#">利用規約</a>と<a href="#">投稿ガイドライン</a>の遵守をお願いします。</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="form-bottom-bar">
+                    <button class="bottom-bar-btn">📷</button>
+                    <button class="bottom-bar-btn">⚙️</button>
+                </div>
+            </section>
+        </main>
+
+        <!-- 記録円形メニュー（農業記録用） -->
+        <div id="record-menu-overlay" class="circular-menu-overlay"></div>
+        <div id="record-menu" class="circular-menu record-menu">
+            <div class="circular-menu-items record-items">
+                <button class="circular-item" data-action="pesticide-record">
+                    <span class="circular-icon">🧪</span>
+                    <span>農薬記録</span>
+                </button>
+                <button class="circular-item" data-action="fertilizer-record">
+                    <span class="circular-icon">🌱</span>
+                    <span>肥料記録</span>
+                </button>
+                <button class="circular-item center" data-action="tweet-record">
+                    <span class="circular-icon">📸</span>
+                    <span>つぶやき</span>
+                </button>
+                <button class="circular-item" data-action="harvest-record">
+                    <span class="circular-icon">🌾</span>
+                    <span>収穫記録</span>
+                </button>
+                <button class="circular-item" data-action="shipping-record">
+                    <span class="circular-icon">🚚</span>
+                    <span>出荷記録</span>
+                </button>
+                <button class="circular-item" data-action="irrigation-record">
+                    <span class="circular-icon">💧</span>
+                    <span>水管理</span>
+                </button>
+                <button class="circular-item" data-action="material-record">
+                    <span class="circular-icon">📦</span>
+                    <span>資材記録</span>
+                </button>
+                <button class="circular-item" data-action="blog">
+                    <span class="circular-icon">📝</span>
+                    <span>ブログ</span>
+                </button>
+                <button class="circular-item" data-action="photo-album">
+                    <span class="circular-icon">🖼️</span>
+                    <span>フォトアルバム</span>
+                </button>
+            </div>
+            <div class="circular-menu-more">その他 ▲</div>
+            <button class="circular-menu-close" id="record-menu-close">✕</button>
+        </div>
+
+        <!-- 投稿円形メニュー（みんカラ風・既存維持） -->
+        <div id="circular-menu-overlay" class="circular-menu-overlay"></div>
+        <div id="circular-menu" class="circular-menu">
+            <div class="circular-menu-items">
+                <button class="circular-item" data-action="photo-album">
+                    <span class="circular-icon">🖼️</span>
+                    <span>フォトアルバム</span>
+                </button>
+                <button class="circular-item" data-action="maintenance">
+                    <span class="circular-icon">🔧</span>
+                    <span>整備手帳</span>
+                </button>
+                <button class="circular-item center" data-action="photo-post">
+                    <span class="circular-icon">📷</span>
+                    <span>写真投稿</span>
+                </button>
+                <button class="circular-item" data-action="parts-review">
+                    <span class="circular-icon">⚙️</span>
+                    <span>パーツレビュー</span>
+                </button>
+                <button class="circular-item" data-action="fuel-record">
+                    <span class="circular-icon">⛽</span>
+                    <span>燃費記録</span>
+                </button>
+                <button class="circular-item" data-action="blog">
+                    <span class="circular-icon">📝</span>
+                    <span>ブログ</span>
+                </button>
+                <button class="circular-item center-bottom" data-action="whats-up">
+                    <span class="circular-icon">💬</span>
+                    <span>何シテル？</span>
+                </button>
+            </div>
+            <div class="circular-menu-more">その他 ▲</div>
+            <button class="circular-menu-close" id="circular-menu-close">✕</button>
+        </div>
+
+        <!-- 下部ナビゲーション -->
+        <nav class="bottom-nav">
+            <button class="nav-item active" data-screen="home">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">HOME</span>
+            </button>
+            <button class="nav-item" data-screen="mypage">
+                <span class="nav-icon">⭐</span>
+                <span class="nav-label">マイページ</span>
+                <span class="nav-badge">1</span>
+            </button>
+            <button class="nav-item nav-center" id="btn-camera-capture">
+                <div class="nav-center-btn camera-btn">📷</div>
+            </button>
+            <button class="nav-item" data-screen="search">
+                <span class="nav-icon">🔍</span>
+                <span class="nav-label">検索</span>
+            </button>
+            <button class="nav-item" id="btn-record-menu">
+                <span class="nav-icon">📋</span>
+                <span class="nav-label">記録</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- モーダル：農機具追加 -->
+    <div id="modal-equipment" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🚜 農機具を追加</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="form-equipment">
+                <div class="form-group">
+                    <label>種類</label>
+                    <select id="equip-type">
+                        <option value="トラクター">トラクター</option>
+                        <option value="コンバイン">コンバイン</option>
+                        <option value="田植機">田植機</option>
+                        <option value="乾燥機">乾燥機</option>
+                        <option value="動力噴霧器">動力噴霧器</option>
+                        <option value="その他">その他</option>
+                    </select>
+                </div>
+                <div class="form-group"><label>メーカー</label><input type="text" id="equip-maker" placeholder="クボタ"></div>
+                <div class="form-group"><label>型式</label><input type="text" id="equip-model" placeholder="L1-245"></div>
+                <div class="form-group"><label>年式</label><input type="text" id="equip-year" placeholder="2020"></div>
+                <button type="submit" class="btn-primary">追加</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- モーダル：作物追加 -->
+    <div id="modal-crop" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🌾 作物を追加</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="form-crop">
+                <div class="form-group"><label>作物名</label><input type="text" id="crop-name" placeholder="水稲"></div>
+                <div class="form-group"><label>品種</label><input type="text" id="crop-variety" placeholder="コシヒカリ"></div>
+                <div class="form-group"><label>圃場</label><input type="text" id="crop-field" placeholder="本田1号"></div>
+                <div class="form-group"><label>面積</label><input type="text" id="crop-area" placeholder="30a"></div>
+                <button type="submit" class="btn-primary">追加</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- モーダル：コメント入力 -->
+    <div id="modal-comment" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>💬 コメントを書く</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="form-comment">
+                <div class="form-group">
+                    <textarea id="comment-text" placeholder="コメントを入力..." rows="4"></textarea>
+                </div>
+                <button type="submit" class="btn-primary">投稿する</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+
+</html>
