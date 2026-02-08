@@ -64,11 +64,20 @@
             <a href="#" class="side-menu-item" data-action="drafts">
                 <span class="side-menu-icon">📝</span>下書き
             </a>
+            <a href="#" class="side-menu-item" data-action="saved-posts">
+                <span class="side-menu-icon">🔖</span>保存した投稿
+            </a>
+            <a href="#" class="side-menu-item" data-action="liked-posts">
+                <span class="side-menu-icon">❤️</span>いいねした投稿
+            </a>
             <a href="#" class="side-menu-item" data-action="entries">
                 <span class="side-menu-icon">🎯</span>エントリー・投票管理
             </a>
 
             <div class="side-menu-section">コミュニケーション</div>
+            <a href="#" class="side-menu-item" data-action="community-join">
+                <span class="side-menu-icon">🏘️</span>コミュニティに参加
+            </a>
             <a href="#" class="side-menu-item" data-action="footprints">
                 <span class="side-menu-icon">👣</span>足あと
             </a>
@@ -117,30 +126,96 @@
                 <span class="notification-badge">3</span>
                 🔔
             </button>
-            <button class="header-icon" id="btn-more" style="display:none;">⋯</button>
+            <button class="theme-toggle" id="btn-theme-toggle">
+                <span class="icon-light">🌙</span>
+                <span class="icon-dark">☀️</span>
+            </button>
         </header>
 
         <!-- メインコンテンツ -->
         <main class="main-content">
             <!-- ホーム画面（タイムライン） -->
             <section id="screen-home" class="screen active">
-                <!-- タイムラインタブ（増強版） -->
+                <!-- HOMEタブ（増強版） -->
                 <div class="timeline-tabs-wrapper">
                     <div class="timeline-tabs-scroll">
-                        <button class="timeline-tab active" data-filter="follow">フォロー</button>
-                        <button class="timeline-tab" data-filter="section">部会</button>
-                        <button class="timeline-tab" data-filter="ja">JA</button>
-                        <button class="timeline-tab" data-filter="region">地域</button>
-                        <button class="timeline-tab" data-filter="crop">作物</button>
-                        <button class="timeline-tab" data-filter="all">全体</button>
+                        <button class="timeline-tab active" data-filter="recommend">おすすめ</button>
+                        <button class="timeline-tab" data-filter="my-variety">自分の品種</button>
+                        <button class="timeline-tab" data-filter="my-region">自分の地域</button>
+                        <button class="timeline-tab" data-filter="follow">フォロー</button>
+                        <button class="timeline-tab" data-filter="all">すべて</button>
                     </div>
                     <button class="timeline-tab-settings">⚙️</button>
                 </div>
 
-                <!-- 検索バー -->
+                <!-- 検索バー（複合検索対応） -->
                 <div class="search-box-inline">
                     <span class="search-icon">🔍</span>
                     <input type="text" placeholder="キーワードで検索..." id="home-search-input">
+                    <button class="search-filter-btn" id="home-search-filter">🎛️</button>
+                </div>
+
+                <!-- 高度な絞込検索パネル -->
+                <div class="advanced-filter-panel" id="home-filter-panel" style="display: none;">
+                    <div class="filter-panel-header">
+                        <h4>🎛️ 絞り込み検索</h4>
+                        <button class="filter-clear-all" id="home-filter-clear">クリア</button>
+                    </div>
+                    <div class="filter-row">
+                        <label>📍 地域</label>
+                        <select id="filter-home-region" class="filter-select">
+                            <option value="">すべての地域</option>
+                            <option value="hokkaido">北海道</option>
+                            <option value="tohoku">東北</option>
+                            <option value="kanto">関東</option>
+                            <option value="chubu">中部</option>
+                            <option value="kinki">近畿</option>
+                            <option value="chugoku">中国</option>
+                            <option value="shikoku">四国</option>
+                            <option value="kyushu">九州・沖縄</option>
+                        </select>
+                    </div>
+                    <div class="filter-row">
+                        <label>🌾 作物</label>
+                        <select id="filter-home-crop" class="filter-select">
+                            <option value="">すべての作物</option>
+                            <option value="rice">水稲</option>
+                            <option value="vegetable">野菜</option>
+                            <option value="fruit">果樹</option>
+                            <option value="flower">花卉</option>
+                            <option value="tea">茶</option>
+                            <option value="beans">豆類</option>
+                        </select>
+                    </div>
+                    <div class="filter-row">
+                        <label>📦 資材種類</label>
+                        <select id="filter-home-material" class="filter-select">
+                            <option value="">すべて</option>
+                            <option value="pesticide">農薬</option>
+                            <option value="fertilizer">肥料</option>
+                            <option value="seed">種苗</option>
+                            <option value="equipment">農機具</option>
+                        </select>
+                    </div>
+                    <div class="filter-row">
+                        <label>🐛 対象</label>
+                        <select id="filter-home-target" class="filter-select">
+                            <option value="">すべて</option>
+                            <option value="insects">害虫</option>
+                            <option value="disease">病気</option>
+                            <option value="weeds">雑草</option>
+                            <option value="nutrition">栄養管理</option>
+                        </select>
+                    </div>
+                    <button class="filter-apply-btn" id="home-filter-apply">🔍 この条件で検索</button>
+                </div>
+
+                <!-- コンテンツセクションタブ -->
+                <div class="home-section-tabs">
+                    <button class="section-tab active" data-section="likes">みんなのいいね</button>
+                    <button class="section-tab" data-section="materials">最新資材記録</button>
+                    <button class="section-tab" data-section="tweets">最新つぶやき</button>
+                    <button class="section-tab" data-section="qa">Q&A</button>
                 </div>
 
                 <div class="quick-post-box" id="quick-post-trigger">
@@ -320,7 +395,7 @@
                 </div>
             </section>
 
-            <!-- マイページ画面 -->
+            <!-- マイページ画面（拡張版） -->
             <section id="screen-mypage" class="screen">
                 <div class="mypage-header">
                     <div class="mypage-cover">
@@ -340,25 +415,172 @@
                     </div>
                 </div>
 
-                <div class="mypage-section">
-                    <div class="section-header">
-                        <h3>🌾 マイ作物</h3>
-                        <button class="btn-add-small" id="btn-add-crop">+ 追加</button>
-                    </div>
-                    <div class="crop-cards" id="my-crops"></div>
+                <!-- マイページタブ -->
+                <div class="mypage-tabs">
+                    <button class="mypage-tab active" data-tab="crops">🌾 MY栽培</button>
+                    <button class="mypage-tab" data-tab="following">👥 フォロー</button>
+                    <button class="mypage-tab" data-tab="friends">🤝 友達</button>
+                    <button class="mypage-tab" data-tab="community">🏘️ コミュニティ</button>
+                    <button class="mypage-tab" data-tab="posts">📷 投稿</button>
+                    <button class="mypage-tab" data-tab="records">📋 記録</button>
                 </div>
 
-                <div class="mypage-section">
-                    <div class="section-header">
-                        <h3>🚜 マイガレージ</h3>
-                        <button class="btn-add-small" id="btn-add-equipment">+ 追加</button>
+                <!-- 検索バー（複合検索対応） -->
+                <div class="mypage-search">
+                    <div class="search-box-inline">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" placeholder="フリーワード検索..." id="mypage-search-input">
+                        <button class="search-filter-btn" id="mypage-search-filter">🎛️</button>
                     </div>
-                    <div class="equipment-list" id="my-equipment"></div>
                 </div>
 
-                <div class="mypage-section">
-                    <h3>📷 投稿</h3>
+                <!-- 複合検索フィルター（隠しパネル） -->
+                <div class="search-filter-panel" id="mypage-filter-panel" style="display: none;">
+                    <div class="filter-row">
+                        <label>地域</label>
+                        <select id="filter-region">
+                            <option value="">すべて</option>
+                            <option value="hokkaido">北海道</option>
+                            <option value="tohoku">東北</option>
+                            <option value="kanto">関東</option>
+                            <option value="chubu">中部</option>
+                            <option value="kinki">近畿</option>
+                        </select>
+                    </div>
+                    <div class="filter-row">
+                        <label>作物</label>
+                        <select id="filter-crop">
+                            <option value="">すべて</option>
+                            <option value="rice">水稲</option>
+                            <option value="vegetable">野菜</option>
+                            <option value="fruit">果樹</option>
+                        </select>
+                    </div>
+                    <div class="filter-row">
+                        <label>投稿種類</label>
+                        <select id="filter-post-type">
+                            <option value="">すべて</option>
+                            <option value="tweet">つぶやき</option>
+                            <option value="pesticide">農薬記録</option>
+                            <option value="fertilizer">肥料記録</option>
+                            <option value="harvest">収穫記録</option>
+                        </select>
+                    </div>
+                    <button class="filter-apply-btn">絞り込む</button>
+                </div>
+
+                <!-- MY栽培タブ -->
+                <div class="mypage-content active" id="mypage-crops">
+                    <div class="mypage-section">
+                        <div class="section-header">
+                            <h3>🌾 マイ作物</h3>
+                            <button class="btn-add-small" id="btn-add-crop">+ 追加</button>
+                        </div>
+                        <div class="crop-cards" id="my-crops"></div>
+                    </div>
+
+                    <div class="mypage-section">
+                        <div class="section-header">
+                            <h3>🚜 マイガレージ</h3>
+                            <button class="btn-add-small" id="btn-add-equipment">+ 追加</button>
+                        </div>
+                        <div class="equipment-list" id="my-equipment"></div>
+                    </div>
+
+                    <!-- CSV出力 -->
+                    <div class="mypage-section">
+                        <div class="section-header">
+                            <h3>📊 データ出力</h3>
+                        </div>
+                        <div class="csv-export-options">
+                            <select id="csv-format">
+                                <option value="all">全記録</option>
+                                <option value="pesticide">農薬記録のみ</option>
+                                <option value="fertilizer">肥料記録のみ</option>
+                                <option value="harvest">収穫記録のみ</option>
+                            </select>
+                            <button class="btn-csv-export" id="btn-csv-export">📥 CSV出力</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- フォロータブ -->
+                <div class="mypage-content" id="mypage-following">
+                    <div class="user-list" id="following-list">
+                        <div class="user-item">
+                            <div class="user-avatar">👨‍🌾</div>
+                            <div class="user-info">
+                                <span class="user-name">田中農園</span>
+                                <span class="user-crop">水稲/コシヒカリ</span>
+                            </div>
+                            <button class="btn-follow following">フォロー中</button>
+                        </div>
+                        <div class="user-item">
+                            <div class="user-avatar">👩‍🌾</div>
+                            <div class="user-info">
+                                <span class="user-name">佐藤ファーム</span>
+                                <span class="user-crop">トマト/桃太郎</span>
+                            </div>
+                            <button class="btn-follow following">フォロー中</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 友達タブ -->
+                <div class="mypage-content" id="mypage-friends">
+                    <div class="user-list" id="friends-list">
+                        <div class="user-item">
+                            <div class="user-avatar">👨‍🌾</div>
+                            <div class="user-info">
+                                <span class="user-name">山本農園</span>
+                                <span class="user-crop">水稲/つや姫</span>
+                            </div>
+                            <button class="btn-message">💬 メッセージ</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- コミュニティタブ -->
+                <div class="mypage-content" id="mypage-community">
+                    <div class="community-list" id="community-list">
+                        <div class="community-item">
+                            <div class="community-icon">🌾</div>
+                            <div class="community-info">
+                                <span class="community-name">水稲栽培研究会</span>
+                                <span class="community-members">メンバー 248人</span>
+                            </div>
+                            <button class="btn-community joined">参加中</button>
+                        </div>
+                        <div class="community-item">
+                            <div class="community-icon">🍅</div>
+                            <div class="community-info">
+                                <span class="community-name">トマト農家の会</span>
+                                <span class="community-members">メンバー 156人</span>
+                            </div>
+                            <button class="btn-community joined">参加中</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 投稿タブ -->
+                <div class="mypage-content" id="mypage-posts">
                     <div class="my-posts-grid" id="my-posts"></div>
+                </div>
+
+                <!-- 記録タブ -->
+                <div class="mypage-content" id="mypage-records">
+                    <div class="records-list" id="my-records-list">
+                        <div class="record-item">
+                            <span class="record-badge pesticide">💊 農薬</span>
+                            <span class="record-title">スタークル粒剤 散布</span>
+                            <span class="record-date">2026/02/05</span>
+                        </div>
+                        <div class="record-item">
+                            <span class="record-badge fertilizer">🌱 肥料</span>
+                            <span class="record-title">元肥施用 発酵鶏ふん</span>
+                            <span class="record-date">2026/02/03</span>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -1344,6 +1566,385 @@
                     <button class="bottom-bar-btn">⚙️</button>
                 </div>
             </section>
+
+            <!-- AIチャット画面（既存維持） -->
+            <section id="screen-ai-chat" class="screen">
+                <div class="ai-chat-header">
+                    <h2>🤖 AIアシスタント</h2>
+                    <p class="ai-chat-subtitle">農業資材や栽培の相談ができます</p>
+                </div>
+
+                <div class="ai-chat-quick-actions">
+                    <button class="quick-action-btn" data-prompt="資材提案">💊 資材を探す</button>
+                    <button class="quick-action-btn" data-prompt="価格相談">💰 価格相談</button>
+                    <button class="quick-action-btn" data-prompt="病害虫">🐛 病害虫対策</button>
+                    <button class="quick-action-btn" data-prompt="栽培相談">🌱 栽培相談</button>
+                </div>
+
+                <div class="ai-chat-messages" id="ai-chat-messages">
+                    <div class="ai-message bot">
+                        <div class="ai-avatar">🤖</div>
+                        <div class="ai-bubble">
+                            <p>こんにちは！農業のことならなんでもお聞きください。</p>
+                            <p class="ai-hint">例: 「トマトに使える農薬を教えて」「有機肥料のおすすめは？」</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ai-chat-input-area">
+                    <input type="text" placeholder="メッセージを入力..." id="ai-chat-input">
+                    <button class="ai-send-btn" id="ai-send-btn">送信</button>
+                </div>
+            </section>
+
+            <!-- MY栽培画面（新規：マイページ機能を移植・拡張） -->
+            <section id="screen-my-farming" class="screen">
+                <!-- MY栽培ヘッダー -->
+                <div class="my-farming-header">
+                    <div class="my-farming-profile">
+                        <div class="my-farming-avatar">👨‍🌾</div>
+                        <div class="my-farming-info">
+                            <h2 id="farming-user-name">山田農園</h2>
+                            <p id="farming-user-location">📍 新潟県魚沼市</p>
+                        </div>
+                    </div>
+                    <div class="my-farming-stats">
+                        <div class="farming-stat"><span class="stat-num" id="farming-field-count">3</span><span
+                                class="stat-label">圃場</span></div>
+                        <div class="farming-stat"><span class="stat-num" id="farming-record-count">28</span><span
+                                class="stat-label">記録</span></div>
+                        <div class="farming-stat"><span class="stat-num" id="farming-post-count">12</span><span
+                                class="stat-label">投稿</span></div>
+                    </div>
+                </div>
+
+                <!-- MY栽培タブナビゲーション -->
+                <div class="my-farming-tabs">
+                    <button class="farming-tab active" data-tab="overview">📊 概要</button>
+                    <button class="farming-tab" data-tab="posts">📝 投稿</button>
+                    <button class="farming-tab" data-tab="records">📋 記録</button>
+                    <button class="farming-tab" data-tab="field-map">🗺️ 圃場</button>
+                    <button class="farming-tab" data-tab="stats">📈 統計</button>
+                    <button class="farming-tab" data-tab="ai">🤖 AI</button>
+                </div>
+
+                <!-- 概要タブ -->
+                <div class="farming-content active" id="farming-overview">
+                    <div class="overview-section">
+                        <h3>🌾 マイ作物</h3>
+                        <div class="overview-crops" id="overview-crops"></div>
+                    </div>
+                    <div class="overview-section">
+                        <h3>📅 最近の記録</h3>
+                        <div class="overview-recent-records" id="overview-recent-records"></div>
+                    </div>
+                    <div class="overview-section">
+                        <h3>🚜 マイガレージ</h3>
+                        <div class="overview-equipment" id="overview-equipment"></div>
+                    </div>
+                    <div class="overview-section">
+                        <h3>📊 今季のサマリー</h3>
+                        <div class="overview-summary-cards">
+                            <div class="summary-card"><span class="summary-icon">💧</span><span
+                                    class="summary-label">水管理</span><span class="summary-value">5回</span></div>
+                            <div class="summary-card"><span class="summary-icon">💊</span><span
+                                    class="summary-label">農薬散布</span><span class="summary-value">3回</span></div>
+                            <div class="summary-card"><span class="summary-icon">🌱</span><span
+                                    class="summary-label">施肥</span><span class="summary-value">2回</span></div>
+                            <div class="summary-card"><span class="summary-icon">🌾</span><span
+                                    class="summary-label">収穫予定</span><span class="summary-value">9月</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 投稿タブ -->
+                <div class="farming-content" id="farming-posts">
+                    <div class="post-type-filter">
+                        <button class="post-filter-btn active" data-type="all">すべて</button>
+                        <button class="post-filter-btn" data-type="tweet">つぶやき</button>
+                        <button class="post-filter-btn" data-type="pesticide">農薬記録</button>
+                        <button class="post-filter-btn" data-type="fertilizer">肥料記録</button>
+                        <button class="post-filter-btn" data-type="harvest">収穫記録</button>
+                    </div>
+                    <div class="my-posts-timeline" id="my-posts-timeline"></div>
+                </div>
+
+                <!-- 記録タブ -->
+                <div class="farming-content" id="farming-records">
+                    <div class="record-type-tabs">
+                        <button class="record-tab active" data-type="all">すべて</button>
+                        <button class="record-tab" data-type="pesticide">💊 農薬</button>
+                        <button class="record-tab" data-type="fertilizer">🌱 肥料</button>
+                        <button class="record-tab" data-type="harvest">🌾 収穫</button>
+                        <button class="record-tab" data-type="work">🛠️ 作業</button>
+                    </div>
+                    <div class="records-timeline" id="records-timeline"></div>
+                    <button class="btn-csv-export" id="btn-my-csv-export">📥 CSV出力</button>
+                </div>
+
+                <!-- 圃場マップタブ -->
+                <div class="farming-content" id="farming-field-map">
+                    <div class="field-map-header">
+                        <h3>🗺️ 作付け地図</h3>
+                        <button class="btn-add-field" id="btn-add-field">+ 圃場追加</button>
+                    </div>
+                    <div class="field-map-container" id="field-map-container">
+                        <!-- 圃場マップ（視覚的表示） -->
+                        <div class="field-visual-map" id="field-visual-map">
+                            <div class="field-block" data-field-id="1" style="grid-area: 1 / 1 / 2 / 3;">
+                                <span class="field-name">本田1号</span>
+                                <span class="field-crop">コシヒカリ</span>
+                                <span class="field-area">30a</span>
+                            </div>
+                            <div class="field-block" data-field-id="2" style="grid-area: 1 / 3 / 2 / 4;">
+                                <span class="field-name">本田2号</span>
+                                <span class="field-crop">つや姫</span>
+                                <span class="field-area">20a</span>
+                            </div>
+                            <div class="field-block" data-field-id="3" style="grid-area: 2 / 1 / 3 / 2;">
+                                <span class="field-name">畑1号</span>
+                                <span class="field-crop">枝豆</span>
+                                <span class="field-area">10a</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 圃場詳細パネル -->
+                    <div class="field-detail-panel" id="field-detail-panel" style="display: none;">
+                        <div class="field-detail-header">
+                            <h4 id="field-detail-name">本田1号</h4>
+                            <button class="field-detail-close" id="field-detail-close">✕</button>
+                        </div>
+                        <div class="field-detail-info">
+                            <div class="detail-row"><span class="label">作物：</span><span
+                                    id="field-detail-crop">コシヒカリ</span></div>
+                            <div class="detail-row"><span class="label">面積：</span><span
+                                    id="field-detail-area">30a</span></div>
+                            <div class="detail-row"><span class="label">最終農薬：</span><span
+                                    id="field-detail-last-pest">スタークル粒剤 (2/5)</span></div>
+                            <div class="detail-row"><span class="label">最終肥料：</span><span id="field-detail-last-fert">硫安
+                                    (2/1)</span></div>
+                            <div class="detail-row"><span class="label">予想収量：</span><span
+                                    id="field-detail-yield">480kg/10a</span></div>
+                        </div>
+                        <div class="field-detail-actions">
+                            <button class="field-action-btn" data-action="add-record">📝 記録追加</button>
+                            <button class="field-action-btn" data-action="view-history">📋 履歴</button>
+                            <button class="field-action-btn" data-action="edit">✏️ 編集</button>
+                        </div>
+                        <div class="field-record-history" id="field-record-history">
+                            <h5>📋 この圃場の記録</h5>
+                            <div class="field-record-item">
+                                <span class="record-date">2/5</span>
+                                <span class="record-badge pesticide">💊</span>
+                                <span class="record-text">スタークル粒剤 散布</span>
+                            </div>
+                            <div class="field-record-item">
+                                <span class="record-date">2/1</span>
+                                <span class="record-badge fertilizer">🌱</span>
+                                <span class="record-text">硫安 20kg/10a</span>
+                            </div>
+                            <div class="field-record-item">
+                                <span class="record-date">1/15</span>
+                                <span class="record-badge work">🛠️</span>
+                                <span class="record-text">耕起作業</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 統計タブ -->
+                <div class="farming-content" id="farming-stats">
+                    <div class="stats-period-selector">
+                        <button class="period-btn active" data-period="season">今季</button>
+                        <button class="period-btn" data-period="year">年間</button>
+                        <button class="period-btn" data-period="all">全期間</button>
+                    </div>
+                    <div class="stats-cards">
+                        <div class="stat-card">
+                            <h4>🌾 収量</h4>
+                            <div class="stat-main">480<span class="stat-unit">kg/10a</span></div>
+                            <div class="stat-compare">前年比 +5%</div>
+                        </div>
+                        <div class="stat-card">
+                            <h4>💰 コスト</h4>
+                            <div class="stat-main">¥125,000</div>
+                            <div class="stat-compare">前年比 -3%</div>
+                        </div>
+                        <div class="stat-card">
+                            <h4>💊 農薬使用</h4>
+                            <div class="stat-main">3<span class="stat-unit">回</span></div>
+                            <div class="stat-compare">前年同等</div>
+                        </div>
+                        <div class="stat-card">
+                            <h4>🌱 施肥量</h4>
+                            <div class="stat-main">60<span class="stat-unit">kg/10a</span></div>
+                            <div class="stat-compare">前年比 -10%</div>
+                        </div>
+                    </div>
+                    <div class="stats-chart-area">
+                        <h4>📈 収量推移</h4>
+                        <div class="chart-placeholder" id="yield-chart">
+                            <div class="bar-chart">
+                                <div class="bar" style="height: 70%;"><span>2022</span></div>
+                                <div class="bar" style="height: 75%;"><span>2023</span></div>
+                                <div class="bar" style="height: 80%;"><span>2024</span></div>
+                                <div class="bar" style="height: 85%;"><span>2025</span></div>
+                                <div class="bar active" style="height: 90%;"><span>2026</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AIタブ（AI相談への直接リンク） -->
+                <div class="farming-content" id="farming-ai">
+                    <div class="farming-ai-container">
+                        <div class="ai-assistant-card">
+                            <div class="ai-icon">🤖</div>
+                            <h3>AI栽培アシスタント</h3>
+                            <p>栽培についての質問や、病害虫対策、資材選びなど、何でもお気軽にご相談ください。</p>
+                            <button class="btn-open-ai-chat" id="btn-open-ai-chat">🤖 AIに相談する</button>
+                        </div>
+                        <div class="ai-quick-questions">
+                            <h4>よくある質問</h4>
+                            <button class="ai-quick-q" data-q="おすすめの農薬">おすすめの農薬を教えて</button>
+                            <button class="ai-quick-q" data-q="病害虫対策">病害虫対策のコツは？</button>
+                            <button class="ai-quick-q" data-q="収量アップ">収量をアップするには？</button>
+                            <button class="ai-quick-q" data-q="有機栽培">有機栽培のポイントは？</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 農業資材画面（新規） -->
+            <section id="screen-materials" class="screen">
+                <div class="materials-header">
+                    <div class="materials-tabs">
+                        <button class="material-tab active" data-type="pesticide">💊 農薬</button>
+                        <button class="material-tab" data-type="fertilizer">🌱 肥料</button>
+                        <button class="material-tab" data-type="seed">🌾 種苗</button>
+                        <button class="material-tab" data-type="machinery">🚜 農機具</button>
+                        <button class="material-tab" data-type="other">📦 その他</button>
+                    </div>
+                </div>
+
+                <!-- 複合検索バー -->
+                <div class="materials-search">
+                    <div class="search-box-inline">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" placeholder="資材名、メーカーで検索..." id="materials-search-input">
+                        <button class="search-filter-btn" id="materials-search-filter">🎛️</button>
+                    </div>
+                    <div class="search-sort">
+                        <select id="materials-sort">
+                            <option value="popular">人気順</option>
+                            <option value="newest">新着順</option>
+                            <option value="rating">評価順</option>
+                            <option value="price-low">価格安い順</option>
+                            <option value="price-high">価格高い順</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 高度な絞込検索パネル（資材用） -->
+                <div class="advanced-filter-panel" id="materials-filter-panel" style="display: none;">
+                    <div class="filter-panel-header">
+                        <h4>🎛️ 資材絞り込み</h4>
+                        <button class="filter-clear-all" id="materials-filter-clear">クリア</button>
+                    </div>
+                    <div class="filter-row">
+                        <label>🏭 メーカー</label>
+                        <select id="filter-materials-maker" class="filter-select">
+                            <option value="">すべてのメーカー</option>
+                            <option value="sumitomo">住友化学</option>
+                            <option value="bayer">バイエル</option>
+                            <option value="syngenta">シンジェンタ</option>
+                            <option value="nissan">日産化学</option>
+                            <option value="kumiai">クミアイ化学</option>
+                            <option value="hokko">北興化学</option>
+                            <option value="kubota">クボタ</option>
+                            <option value="yanmar">ヤンマー</option>
+                            <option value="iseki">イセキ</option>
+                            <option value="other">その他</option>
+                        </select>
+                    </div>
+                    <div class="filter-row">
+                        <label>🌾 対象作物</label>
+                        <select id="filter-materials-crop" class="filter-select">
+                            <option value="">すべて</option>
+                            <option value="rice">水稲</option>
+                            <option value="vegetable">野菜</option>
+                            <option value="fruit">果樹</option>
+                            <option value="tea">茶</option>
+                        </select>
+                    </div>
+                    <div class="filter-row">
+                        <label>🐛 対象病害虫</label>
+                        <select id="filter-materials-target" class="filter-select">
+                            <option value="">すべて</option>
+                            <option value="unka">ウンカ類</option>
+                            <option value="meiga">メイガ類</option>
+                            <option value="imomushi">イモムシ類</option>
+                            <option value="abramushi">アブラムシ類</option>
+                            <option value="imochi">いもち病</option>
+                            <option value="monkare">紋枯病</option>
+                            <option value="weeds">雑草</option>
+                        </select>
+                    </div>
+                    <div class="filter-row">
+                        <label>💰 価格帯</label>
+                        <select id="filter-materials-price" class="filter-select">
+                            <option value="">すべて</option>
+                            <option value="0-1000">〜1,000円</option>
+                            <option value="1000-3000">1,000〜3,000円</option>
+                            <option value="3000-5000">3,000〜5,000円</option>
+                            <option value="5000-10000">5,000〜10,000円</option>
+                            <option value="10000+">10,000円〜</option>
+                        </select>
+                    </div>
+                    <div class="filter-row">
+                        <label>⭐ 評価</label>
+                        <select id="filter-materials-rating" class="filter-select">
+                            <option value="">すべて</option>
+                            <option value="4.5">4.5以上</option>
+                            <option value="4.0">4.0以上</option>
+                            <option value="3.5">3.5以上</option>
+                            <option value="3.0">3.0以上</option>
+                        </select>
+                    </div>
+                    <button class="filter-apply-btn" id="materials-filter-apply">🔍 この条件で検索</button>
+                </div>
+
+                <!-- 資材リスト -->
+                <div class="materials-list" id="materials-list">
+                    <div class="material-card">
+                        <div class="material-image">💊</div>
+                        <div class="material-info">
+                            <span class="material-category">殺虫剤</span>
+                            <h3 class="material-name">スタークル粒剤</h3>
+                            <div class="material-rating">⭐ 4.5 (48件)</div>
+                            <p class="material-price">¥3,500〜</p>
+                        </div>
+                    </div>
+                    <div class="material-card">
+                        <div class="material-image">💊</div>
+                        <div class="material-info">
+                            <span class="material-category">殺菌剤</span>
+                            <h3 class="material-name">ベンレート水和剤</h3>
+                            <div class="material-rating">⭐ 4.2 (32件)</div>
+                            <p class="material-price">¥2,800〜</p>
+                        </div>
+                    </div>
+                    <div class="material-card">
+                        <div class="material-image">🌱</div>
+                        <div class="material-info">
+                            <span class="material-category">有機肥料</span>
+                            <h3 class="material-name">発酵鶏ふん</h3>
+                            <div class="material-rating">⭐ 4.8 (156件)</div>
+                            <p class="material-price">¥1,200〜</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </main>
 
         <!-- 記録円形メニュー（農業記録用） -->
@@ -1391,44 +1992,39 @@
             <button class="circular-menu-close" id="record-menu-close">✕</button>
         </div>
 
-        <!-- 投稿円形メニュー（みんカラ風・既存維持） -->
-        <div id="circular-menu-overlay" class="circular-menu-overlay"></div>
-        <div id="circular-menu" class="circular-menu">
-            <div class="circular-menu-items">
-                <button class="circular-item" data-action="photo-album">
-                    <span class="circular-icon">🖼️</span>
-                    <span>フォトアルバム</span>
-                </button>
-                <button class="circular-item" data-action="maintenance">
-                    <span class="circular-icon">🔧</span>
-                    <span>整備手帳</span>
-                </button>
-                <button class="circular-item center" data-action="photo-post">
-                    <span class="circular-icon">📷</span>
-                    <span>写真投稿</span>
-                </button>
-                <button class="circular-item" data-action="parts-review">
-                    <span class="circular-icon">⚙️</span>
-                    <span>パーツレビュー</span>
-                </button>
-                <button class="circular-item" data-action="fuel-record">
-                    <span class="circular-icon">⛽</span>
-                    <span>燃費記録</span>
-                </button>
-                <button class="circular-item" data-action="blog">
-                    <span class="circular-icon">📝</span>
-                    <span>ブログ</span>
-                </button>
-                <button class="circular-item center-bottom" data-action="whats-up">
-                    <span class="circular-icon">💬</span>
-                    <span>何シテル？</span>
-                </button>
-            </div>
-            <div class="circular-menu-more">その他 ▲</div>
-            <button class="circular-menu-close" id="circular-menu-close">✕</button>
+        <!-- 農業用ラジアルメニュー -->
+        <div id="radial-menu-overlay" class="radial-menu-overlay"></div>
+        <div id="radial-menu" class="radial-menu">
+            <!-- 周囲5項目 -->
+            <button class="radial-item" data-action="pesticide">
+                <span class="icon">💊</span>
+                <span class="label">農薬記録</span>
+            </button>
+            <button class="radial-item" data-action="fertilizer">
+                <span class="icon">🌱</span>
+                <span class="label">肥料記録</span>
+            </button>
+            <button class="radial-item" data-action="harvest">
+                <span class="icon">🌾</span>
+                <span class="label">収穫記録</span>
+            </button>
+            <button class="radial-item" data-action="shipping">
+                <span class="icon">📦</span>
+                <span class="label">出荷記録</span>
+            </button>
+            <button class="radial-item" data-action="work">
+                <span class="icon">🛠️</span>
+                <span class="label">作業記録</span>
+            </button>
+            <!-- 中央ボタン -->
+            <button class="radial-center" data-action="tweet">
+                <span class="icon">📷</span>
+                <span class="label">つぶやき</span>
+            </button>
         </div>
+        <button id="radial-close" class="radial-close">✕</button>
 
-        <!-- 下部ナビゲーション -->
+        <!-- 下部ナビゲーション（5タブ構成） -->
         <nav class="bottom-nav">
             <button class="nav-item active" data-screen="home">
                 <span class="nav-icon">🏠</span>
@@ -1437,18 +2033,17 @@
             <button class="nav-item" data-screen="mypage">
                 <span class="nav-icon">⭐</span>
                 <span class="nav-label">マイページ</span>
-                <span class="nav-badge">1</span>
             </button>
-            <button class="nav-item nav-center" id="btn-camera-capture">
-                <div class="nav-center-btn camera-btn">📷</div>
+            <button class="nav-item nav-center" id="btn-radial-menu">
+                <div class="nav-center-btn">📝</div>
             </button>
-            <button class="nav-item" data-screen="search">
-                <span class="nav-icon">🔍</span>
-                <span class="nav-label">検索</span>
+            <button class="nav-item" data-screen="my-farming">
+                <span class="nav-icon">🌱</span>
+                <span class="nav-label">MY栽培</span>
             </button>
-            <button class="nav-item" id="btn-record-menu">
-                <span class="nav-icon">📋</span>
-                <span class="nav-label">記録</span>
+            <button class="nav-item" data-screen="materials">
+                <span class="nav-icon">🧪</span>
+                <span class="nav-label">農業資材</span>
             </button>
         </nav>
     </div>

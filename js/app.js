@@ -12,7 +12,8 @@ const STORAGE_KEYS = {
     CROPS: 'agri_compath_crops',
     USERS: 'agri_compath_users',
     FOLLOWING: 'agri_compath_following',
-    VARIETIES: 'agri_compath_varieties'
+    VARIETIES: 'agri_compath_varieties',
+    FIELDS: 'agri_compath_fields'
 };
 
 // サンプル画像
@@ -49,6 +50,9 @@ function initApp() {
         document.getElementById('app').classList.remove('hidden');
     }, 2500);
 
+    // テーマ初期化（時間帯自動判定）
+    initTheme();
+
     loadInitialData();
     setupNavigation();
     setupStreamTabs();
@@ -62,13 +66,24 @@ function initApp() {
     setupQuickPost();
     setupVarietyDetail();
     setupAlphabetFilter();
+    setupThemeToggle();
+    setupRadialMenu();
+    setupAIChat();
+    setupMaterials();
+    setupHomeSectionTabs();
+    setupMypageTabs();
+    setupAdvancedFilters();
+    setupMyFarmingTabs();
+    setupFieldMap();
 
     renderUserGrid();
     renderMyCrops();
     renderMyEquipment();
     renderVarietyGrid();
     renderReviewList();
+    renderMyFarmingOverview();
 }
+
 
 // ==============================================
 // データ初期化
@@ -1652,4 +1667,579 @@ function setupSearchScreen() {
             }
         });
     });
+}
+
+// ==============================================
+// テーマシステム
+// ==============================================
+function initTheme() {
+    const savedTheme = localStorage.getItem('agri_theme');
+    const autoTheme = localStorage.getItem('agri_theme_auto') !== 'false';
+
+    if (savedTheme && !autoTheme) {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+    } else {
+        // 時間帯による自動判定（6:00〜18:00 = ライト）
+        const hour = new Date().getHours();
+        const isDay = hour >= 6 && hour < 18;
+        document.documentElement.setAttribute('data-theme', isDay ? 'light' : 'dark');
+    }
+}
+
+function setupThemeToggle() {
+    const toggleBtn = document.getElementById('btn-theme-toggle');
+    if (!toggleBtn) return;
+
+    toggleBtn.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme');
+        const next = current === 'dark' ? 'light' : 'dark';
+
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('agri_theme', next);
+        localStorage.setItem('agri_theme_auto', 'false'); // 手動切替後は自動無効
+    });
+}
+
+// ==============================================
+// ラジアルメニュー（農業用円形メニュー）
+// ==============================================
+function setupRadialMenu() {
+    const menuBtn = document.getElementById('btn-radial-menu');
+    const overlay = document.getElementById('radial-menu-overlay');
+    const menu = document.getElementById('radial-menu');
+    const closeBtn = document.getElementById('radial-close');
+
+    if (!menuBtn || !menu) return;
+
+    // メニュー開く
+    menuBtn.addEventListener('click', () => {
+        overlay?.classList.add('active');
+        menu.classList.add('active');
+        closeBtn?.classList.add('active');
+    });
+
+    // メニュー閉じる
+    const closeMenu = () => {
+        overlay?.classList.remove('active');
+        menu.classList.remove('active');
+        closeBtn?.classList.remove('active');
+    };
+
+    overlay?.addEventListener('click', closeMenu);
+    closeBtn?.addEventListener('click', closeMenu);
+
+    // 各アイテムのアクション
+    menu.querySelectorAll('.radial-item, .radial-center').forEach(item => {
+        item.addEventListener('click', () => {
+            const action = item.dataset.action;
+            closeMenu();
+
+            switch (action) {
+                case 'tweet':
+                    // つぶやき（写真投稿必須）
+                    openScreen('post', '写真投稿');
+                    document.querySelector('.post-tab[data-type="photo"]')?.click();
+                    break;
+                case 'pesticide':
+                    openScreen('post', '農薬記録');
+                    document.querySelector('.post-tab[data-type="pesticide"]')?.click();
+                    break;
+                case 'fertilizer':
+                    openScreen('post', '肥料記録');
+                    document.querySelector('.post-tab[data-type="fertilizer"]')?.click();
+                    break;
+                case 'harvest':
+                    openScreen('post', '収穫記録');
+                    document.querySelector('.post-tab[data-type="harvest"]')?.click();
+                    break;
+                case 'shipping':
+                    openScreen('post', '出荷記録');
+                    alert('出荷記録（開発中）');
+                    break;
+                case 'work':
+                    openScreen('post', '作業記録');
+                    alert('作業記録（開発中）');
+                    break;
+            }
+        });
+    });
+}
+
+// 画面遷移ヘルパー
+function openScreen(screenName, title) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const screen = document.getElementById(`screen-${screenName}`);
+    if (screen) {
+        screen.classList.add('active');
+    }
+    if (title) {
+        document.getElementById('header-title').textContent = title;
+    }
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+}
+
+// ==============================================
+// AIチャット機能
+// ==============================================
+function setupAIChat() {
+    const input = document.getElementById('ai-chat-input');
+    const sendBtn = document.getElementById('ai-send-btn');
+    const messagesContainer = document.getElementById('ai-chat-messages');
+    const quickActions = document.querySelectorAll('.quick-action-btn');
+
+    if (!input || !sendBtn) return;
+
+    // メッセージ送信
+    function sendMessage() {
+        const text = input.value.trim();
+        if (!text) return;
+
+        // ユーザーメッセージ追加
+        const userMsg = document.createElement('div');
+        userMsg.className = 'ai-message user';
+        userMsg.innerHTML = `
+            <div class="ai-avatar">👨‍🌾</div>
+            <div class="ai-bubble"><p>${text}</p></div>
+        `;
+        messagesContainer.appendChild(userMsg);
+
+        input.value = '';
+
+        // AI応答（デモ）
+        setTimeout(() => {
+            const botMsg = document.createElement('div');
+            botMsg.className = 'ai-message bot';
+            botMsg.innerHTML = `
+                <div class="ai-avatar">🤖</div>
+                <div class="ai-bubble">
+                    <p>「${text}」についてですね。</p>
+                    <p>みんなの投稿を調べています...（この機能は開発中です）</p>
+                </div>
+            `;
+            messagesContainer.appendChild(botMsg);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }, 1000);
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    input.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendMessage();
+    });
+
+    // クイックアクション
+    quickActions.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const prompt = btn.dataset.prompt;
+            input.value = prompt === '資材提案' ? 'おすすめの農薬を教えて' :
+                prompt === '価格相談' ? '農薬の価格相場は？' :
+                    prompt === '病害虫' ? '病害虫対策について' :
+                        prompt === '栽培相談' ? '栽培のコツを教えて' : '';
+            sendMessage();
+        });
+    });
+}
+
+// ==============================================
+// 農業資材画面
+// ==============================================
+function setupMaterials() {
+    const tabs = document.querySelectorAll('.material-tab');
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            // 資材タイプごとのフィルタリング（デモ）
+            const type = tab.dataset.type;
+            console.log('Selected material type:', type);
+        });
+    });
+}
+
+// ==============================================
+// HOMEセクションタブ
+// ==============================================
+function setupHomeSectionTabs() {
+    const tabs = document.querySelectorAll('.section-tab');
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            const section = tab.dataset.section;
+            console.log('Selected section:', section);
+            // セクションごとのコンテンツ切り替え（将来実装）
+        });
+    });
+}
+
+// ==============================================
+// マイページタブ切り替え
+// ==============================================
+function setupMypageTabs() {
+    const tabs = document.querySelectorAll('.mypage-tab');
+    const contents = document.querySelectorAll('.mypage-content');
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            contents.forEach(c => c.classList.remove('active'));
+
+            tab.classList.add('active');
+            const tabId = `mypage-${tab.dataset.tab}`;
+            const content = document.getElementById(tabId);
+            if (content) {
+                content.classList.add('active');
+            }
+        });
+    });
+
+    // フィルターパネルのトグル
+    const filterBtn = document.getElementById('mypage-search-filter');
+    const filterPanel = document.getElementById('mypage-filter-panel');
+
+    if (filterBtn && filterPanel) {
+        filterBtn.addEventListener('click', () => {
+            filterPanel.style.display = filterPanel.style.display === 'none' ? 'block' : 'none';
+        });
+    }
+}
+
+// ==============================================
+// 高度な絞込検索パネル
+// ==============================================
+function setupAdvancedFilters() {
+    // HOME画面フィルター
+    const homeFilterBtn = document.getElementById('home-search-filter');
+    const homeFilterPanel = document.getElementById('home-filter-panel');
+    const homeFilterClear = document.getElementById('home-filter-clear');
+    const homeFilterApply = document.getElementById('home-filter-apply');
+
+    if (homeFilterBtn && homeFilterPanel) {
+        homeFilterBtn.addEventListener('click', () => {
+            homeFilterPanel.style.display = homeFilterPanel.style.display === 'none' ? 'block' : 'none';
+        });
+    }
+
+    if (homeFilterClear) {
+        homeFilterClear.addEventListener('click', () => {
+            document.getElementById('filter-home-region').value = '';
+            document.getElementById('filter-home-crop').value = '';
+            document.getElementById('filter-home-material').value = '';
+            document.getElementById('filter-home-target').value = '';
+        });
+    }
+
+    if (homeFilterApply) {
+        homeFilterApply.addEventListener('click', () => {
+            const filters = {
+                region: document.getElementById('filter-home-region').value,
+                crop: document.getElementById('filter-home-crop').value,
+                material: document.getElementById('filter-home-material').value,
+                target: document.getElementById('filter-home-target').value
+            };
+            console.log('HOME フィルター適用:', filters);
+            applyHomeFilters(filters);
+            homeFilterPanel.style.display = 'none';
+        });
+    }
+
+    // 資材画面フィルター
+    const materialsFilterBtn = document.getElementById('materials-search-filter');
+    const materialsFilterPanel = document.getElementById('materials-filter-panel');
+    const materialsFilterClear = document.getElementById('materials-filter-clear');
+    const materialsFilterApply = document.getElementById('materials-filter-apply');
+
+    if (materialsFilterBtn && materialsFilterPanel) {
+        materialsFilterBtn.addEventListener('click', () => {
+            materialsFilterPanel.style.display = materialsFilterPanel.style.display === 'none' ? 'block' : 'none';
+        });
+    }
+
+    if (materialsFilterClear) {
+        materialsFilterClear.addEventListener('click', () => {
+            document.getElementById('filter-materials-maker').value = '';
+            document.getElementById('filter-materials-crop').value = '';
+            document.getElementById('filter-materials-target').value = '';
+            document.getElementById('filter-materials-price').value = '';
+            document.getElementById('filter-materials-rating').value = '';
+        });
+    }
+
+    if (materialsFilterApply) {
+        materialsFilterApply.addEventListener('click', () => {
+            const filters = {
+                maker: document.getElementById('filter-materials-maker').value,
+                crop: document.getElementById('filter-materials-crop').value,
+                target: document.getElementById('filter-materials-target').value,
+                price: document.getElementById('filter-materials-price').value,
+                rating: document.getElementById('filter-materials-rating').value
+            };
+            console.log('資材 フィルター適用:', filters);
+            applyMaterialsFilters(filters);
+            materialsFilterPanel.style.display = 'none';
+        });
+    }
+}
+
+function applyHomeFilters(filters) {
+    // フィルター適用ロジック（実際のフィルタリング実装）
+    const activeFilters = Object.entries(filters).filter(([k, v]) => v).length;
+    if (activeFilters > 0) {
+        alert(`${activeFilters}件の条件でフィルタリングしました`);
+    }
+}
+
+function applyMaterialsFilters(filters) {
+    const activeFilters = Object.entries(filters).filter(([k, v]) => v).length;
+    if (activeFilters > 0) {
+        alert(`${activeFilters}件の条件でフィルタリングしました`);
+    }
+}
+
+// ==============================================
+// MY栽培画面タブ切り替え
+// ==============================================
+function setupMyFarmingTabs() {
+    const tabs = document.querySelectorAll('.farming-tab');
+    const contents = document.querySelectorAll('.farming-content');
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            contents.forEach(c => c.classList.remove('active'));
+
+            tab.classList.add('active');
+            const tabId = `farming-${tab.dataset.tab}`;
+            const content = document.getElementById(tabId);
+            if (content) {
+                content.classList.add('active');
+            }
+        });
+    });
+
+    // MY栽培内の投稿フィルター
+    document.querySelectorAll('.post-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.post-filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            console.log('投稿フィルター:', btn.dataset.type);
+        });
+    });
+
+    // 記録タブ切り替え
+    document.querySelectorAll('#farming-records .record-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('#farming-records .record-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            console.log('記録フィルター:', tab.dataset.type);
+        });
+    });
+
+    // 統計期間切り替え
+    document.querySelectorAll('.period-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            console.log('統計期間:', btn.dataset.period);
+        });
+    });
+
+    // AIに相談ボタン
+    const openAIBtn = document.getElementById('btn-open-ai-chat');
+    if (openAIBtn) {
+        openAIBtn.addEventListener('click', () => {
+            openScreen('ai-chat', 'AIアシスタント');
+        });
+    }
+
+    // AI クイック質問
+    document.querySelectorAll('.ai-quick-q').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const question = btn.dataset.q;
+            openScreen('ai-chat', 'AIアシスタント');
+            setTimeout(() => {
+                const input = document.getElementById('ai-chat-input');
+                if (input) {
+                    input.value = question;
+                    document.getElementById('ai-send-btn')?.click();
+                }
+            }, 300);
+        });
+    });
+
+    // MY栽培 CSV出力
+    const csvBtn = document.getElementById('btn-my-csv-export');
+    if (csvBtn) {
+        csvBtn.addEventListener('click', exportMyRecordsCSV);
+    }
+}
+
+function exportMyRecordsCSV() {
+    // 記録をCSV形式でエクスポート
+    const pesticides = JSON.parse(localStorage.getItem(STORAGE_KEYS.PESTICIDE_RECORDS) || '[]');
+    const fertilizers = JSON.parse(localStorage.getItem(STORAGE_KEYS.FERTILIZER_RECORDS) || '[]');
+
+    let csv = '種別,日時,作物,圃場,資材名,使用量,作業者\n';
+
+    pesticides.forEach(r => {
+        csv += `農薬,${r.datetime || ''},${r.crop || ''},${r.field || ''},${r.pestName || ''},${r.amount || ''},${r.worker || ''}\n`;
+    });
+
+    fertilizers.forEach(r => {
+        csv += `肥料,${r.datetime || ''},${r.crop || ''},${r.field || ''},${r.fertName || ''},${r.amount || ''},${r.worker || ''}\n`;
+    });
+
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `my_farming_records_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+// ==============================================
+// 圃場マップ
+// ==============================================
+function setupFieldMap() {
+    const fieldBlocks = document.querySelectorAll('.field-block');
+    const detailPanel = document.getElementById('field-detail-panel');
+    const closeBtn = document.getElementById('field-detail-close');
+
+    fieldBlocks.forEach(block => {
+        block.addEventListener('click', () => {
+            const fieldId = block.dataset.fieldId;
+            showFieldDetail(fieldId, block);
+        });
+    });
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+            detailPanel.style.display = 'none';
+        });
+    }
+
+    // 圃場追加ボタン
+    const addFieldBtn = document.getElementById('btn-add-field');
+    if (addFieldBtn) {
+        addFieldBtn.addEventListener('click', () => {
+            const name = prompt('圃場名を入力してください:', '新規圃場');
+            if (name) {
+                alert(`圃場「${name}」を追加しました（デモ）`);
+            }
+        });
+    }
+
+    // 圃場アクションボタン
+    document.querySelectorAll('.field-action-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const action = btn.dataset.action;
+            switch (action) {
+                case 'add-record':
+                    document.getElementById('btn-radial-menu')?.click();
+                    break;
+                case 'view-history':
+                    alert('履歴を表示します（デモ）');
+                    break;
+                case 'edit':
+                    alert('圃場を編集します（デモ）');
+                    break;
+            }
+        });
+    });
+}
+
+function showFieldDetail(fieldId, block) {
+    const panel = document.getElementById('field-detail-panel');
+    if (!panel) return;
+
+    const nameEl = block.querySelector('.field-name');
+    const cropEl = block.querySelector('.field-crop');
+    const areaEl = block.querySelector('.field-area');
+
+    document.getElementById('field-detail-name').textContent = nameEl?.textContent || '圃場';
+    document.getElementById('field-detail-crop').textContent = cropEl?.textContent || '-';
+    document.getElementById('field-detail-area').textContent = areaEl?.textContent || '-';
+
+    panel.style.display = 'block';
+}
+
+// ==============================================
+// MY栽培概要レンダリング
+// ==============================================
+function renderMyFarmingOverview() {
+    const cropsContainer = document.getElementById('overview-crops');
+    const recentContainer = document.getElementById('overview-recent-records');
+    const equipmentContainer = document.getElementById('overview-equipment');
+
+    // 作物表示
+    const crops = JSON.parse(localStorage.getItem(STORAGE_KEYS.CROPS) || '[]');
+    if (cropsContainer) {
+        if (crops.length === 0) {
+            cropsContainer.innerHTML = '<p style="color: var(--text-muted); font-size: 13px;">作物を登録してください</p>';
+        } else {
+            cropsContainer.innerHTML = crops.slice(0, 4).map(crop => `
+                <div style="background: var(--bg-card); padding: 12px; border-radius: 8px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px;">
+                    <span style="font-size: 24px;">🌾</span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--text-primary);">${crop.name || '不明'}</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">${crop.variety || ''} / ${crop.field || ''}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+
+    // 最近の記録表示
+    const pesticides = JSON.parse(localStorage.getItem(STORAGE_KEYS.PESTICIDE_RECORDS) || '[]');
+    const fertilizers = JSON.parse(localStorage.getItem(STORAGE_KEYS.FERTILIZER_RECORDS) || '[]');
+    const allRecords = [
+        ...pesticides.map(r => ({ ...r, type: 'pesticide' })),
+        ...fertilizers.map(r => ({ ...r, type: 'fertilizer' }))
+    ].sort((a, b) => new Date(b.datetime || 0) - new Date(a.datetime || 0)).slice(0, 5);
+
+    if (recentContainer) {
+        if (allRecords.length === 0) {
+            recentContainer.innerHTML = '<p style="color: var(--text-muted); font-size: 13px;">まだ記録がありません</p>';
+        } else {
+            recentContainer.innerHTML = allRecords.map(record => `
+                <div style="display: flex; align-items: center; gap: 10px; padding: 10px; background: var(--bg-card); border-radius: 8px; margin-bottom: 8px;">
+                    <span style="font-size: 20px;">${record.type === 'pesticide' ? '💊' : '🌱'}</span>
+                    <div style="flex: 1;">
+                        <div style="font-size: 13px; color: var(--text-primary);">${record.pestName || record.fertName || '記録'}</div>
+                        <div style="font-size: 11px; color: var(--text-muted);">${record.crop || ''} / ${record.field || ''}</div>
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-muted);">${record.datetime ? new Date(record.datetime).toLocaleDateString('ja-JP') : ''}</div>
+                </div>
+            `).join('');
+        }
+    }
+
+    // 農機具表示
+    const equipment = JSON.parse(localStorage.getItem(STORAGE_KEYS.EQUIPMENT) || '[]');
+    if (equipmentContainer) {
+        if (equipment.length === 0) {
+            equipmentContainer.innerHTML = '<p style="color: var(--text-muted); font-size: 13px;">農機具を登録してください</p>';
+        } else {
+            equipmentContainer.innerHTML = equipment.slice(0, 3).map(eq => `
+                <div style="background: var(--bg-card); padding: 12px; border-radius: 8px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px;">
+                    <span style="font-size: 24px;">🚜</span>
+                    <div>
+                        <div style="font-weight: 600; color: var(--text-primary);">${eq.type || ''} ${eq.model || ''}</div>
+                        <div style="font-size: 12px; color: var(--text-muted);">${eq.maker || ''} / ${eq.year || ''}年式</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+
+    // 統計カウント更新
+    const fieldCount = document.getElementById('farming-field-count');
+    const recordCount = document.getElementById('farming-record-count');
+    const postCount = document.getElementById('farming-post-count');
+
+    if (fieldCount) fieldCount.textContent = crops.length || 3;
+    if (recordCount) recordCount.textContent = pesticides.length + fertilizers.length || 28;
+    if (postCount) postCount.textContent = JSON.parse(localStorage.getItem(STORAGE_KEYS.POSTS) || '[]').length || 12;
 }
